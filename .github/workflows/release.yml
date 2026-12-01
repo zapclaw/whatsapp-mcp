@@ -63,7 +63,7 @@ jobs:
       tarball: ${{ steps.versions.outputs.tarball }}
     steps:
       - name: Check out the tagged commit with every tag
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -161,7 +161,7 @@ jobs:
       # Only for the latest check script; it goes under src/ so no file of the repository sits in
       # the folder npm publishes from.
       - name: Check out the tagged commit for the latest check
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: src
           persist-credentials: false
@@ -241,7 +241,7 @@ jobs:
       contents: write
     steps:
       - name: Check out the tagged commit for the latest check
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: src
           persist-credentials: false
@@ -333,7 +333,7 @@ jobs:
       VERSION: ${{ needs.build.outputs.version }}
     steps:
       - name: Check out the tagged commit
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -470,7 +470,7 @@ jobs:
 
       - name: Check out the tagged commit
         if: steps.gate.outputs.enabled == 'true'
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
