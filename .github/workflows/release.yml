@@ -85,7 +85,7 @@ jobs:
           echo "The tagged commit $head is on main."
 
       - name: Set up Node 22
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22.23.3"
           package-manager-cache: false
@@ -169,7 +169,7 @@ jobs:
       # No registry setting here: npm uses registry.npmjs.org by default and trades the OIDC
       # token of this job for a short lived publish token itself, so no .npmrc and no token exist.
       - name: Set up Node 22
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22.23.3"
           package-manager-cache: false
@@ -247,7 +247,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node 22
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22.23.3"
           package-manager-cache: false
@@ -381,7 +381,7 @@ jobs:
 
       - name: Set up Node 22
         if: needs.build.outputs.latest == 'true'
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22.23.3"
           package-manager-cache: false
@@ -476,7 +476,7 @@ jobs:
 
       - name: Set up Node 22
         if: steps.gate.outputs.enabled == 'true'
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22.23.3"
           package-manager-cache: false
