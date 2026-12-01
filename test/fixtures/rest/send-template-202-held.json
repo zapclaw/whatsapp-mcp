@@ -1,0 +1,18 @@
+{
+  "operationId": "sendTemplate",
+  "method": "POST",
+  "path": "/api/v1/send/template",
+  "status": 202,
+  "description": "Held for approval: a template to a new contact after reading another conversation (assistant key).",
+  "body": {
+    "outcome": "held",
+    "holdId": "5e3a1c9b-7d2f-4a6e-8b0c-1d3e5f7a9b2c",
+    "code": "K7QF",
+    "approvalUrl": "https://app.zapclaw.app/approvals/5e3a1c9b-7d2f-4a6e-8b0c-1d3e5f7a9b2c",
+    "expiresAt": "2026-11-02T15:00:00Z",
+    "reasons": [
+      "CROSS_CONTACT",
+      "NEW_CONTACT"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "zapclaw-whatsapp-mcp",
+  "version": "0.0.1",
+  "description": "Pointer to @zapclaw/whatsapp-mcp, the WhatsApp MCP server on the official Cloud API, with Coexistence",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "zapclaw-whatsapp-mcp": "bin.js"
+  },
+  "files": [
+    "bin.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zapclaw/whatsapp-mcp.git"
+  },
+  "homepage": "https://zapclaw.app/whatsapp-mcp-server.html"
+}

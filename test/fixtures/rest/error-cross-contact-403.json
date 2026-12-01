@@ -1,0 +1,16 @@
+{
+  "operationId": "sendText",
+  "method": "POST",
+  "path": "/api/v1/send/text",
+  "status": 403,
+  "description": "Exposure guard on deny (autonomous key) after reading another contact.",
+  "body": {
+    "error": "This credential saw another contact's data in the last 15 minutes; sends to other contacts resume at 2026-11-02T14:15:00Z.",
+    "code": "CROSS_CONTACT",
+    "retryable": false,
+    "retryAfter": "2026-11-02T14:15:00Z",
+    "reasons": [
+      "CROSS_CONTACT"
+    ]
+  }
+}

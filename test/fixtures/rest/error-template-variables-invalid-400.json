@@ -1,0 +1,15 @@
+{
+  "operationId": "sendTemplate",
+  "method": "POST",
+  "path": "/api/v1/send/template",
+  "status": 400,
+  "description": "A body variable longer than its cap.",
+  "body": {
+    "error": "Template variable 3 is invalid: too_long.",
+    "code": "TEMPLATE_VARIABLES_INVALID",
+    "retryable": false,
+    "variable": "3",
+    "problem": "too_long",
+    "maxLength": 66
+  }
+}

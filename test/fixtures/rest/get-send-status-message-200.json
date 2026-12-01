@@ -1,0 +1,15 @@
+{
+  "operationId": "getSendStatus",
+  "method": "GET",
+  "path": "/api/v1/send/status/msg_7d1f3c2a-4b5e-4c6d-8e9f-0a1b2c3d4e5f",
+  "status": 200,
+  "description": "A message delivered.",
+  "body": {
+    "id": "msg_7d1f3c2a-4b5e-4c6d-8e9f-0a1b2c3d4e5f",
+    "kind": "message",
+    "status": "delivered",
+    "messageId": "msg_7d1f3c2a-4b5e-4c6d-8e9f-0a1b2c3d4e5f",
+    "error": null,
+    "updatedAt": "2026-11-02T14:00:04Z"
+  }
+}

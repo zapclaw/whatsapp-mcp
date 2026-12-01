@@ -1,0 +1,46 @@
+{
+  "operationId": "sendText",
+  "method": "POST",
+  "path": "/api/v1/send/text",
+  "status": 201,
+  "headers": {
+    "Idempotency-Replayed": "true"
+  },
+  "description": "The same call repeated within 10 minutes: the first answer replayed, nothing sent again (duplicate true).",
+  "body": {
+    "message": {
+      "id": "7d1f3c2a-4b5e-4c6d-8e9f-0a1b2c3d4e5f",
+      "direction": "outbound",
+      "to": "15550100042",
+      "contactUserId": null,
+      "type": "text",
+      "templateName": null,
+      "content": "Your order 4410 left our warehouse today.",
+      "contentStored": true,
+      "wamid": "wamid.FIXTURE0000000000000000000001",
+      "status": "sent",
+      "errorMessage": null,
+      "metaErrorCode": null,
+      "sentAt": "2026-11-02T14:00:01Z",
+      "createdAt": "2026-11-02T14:00:00Z"
+    },
+    "agent": {
+      "kind": "text",
+      "from": "15550100001",
+      "contact": "15550100042",
+      "preview": "Your order 4410 left our warehouse today.",
+      "category": null,
+      "window": {
+        "open": true,
+        "closesAt": "2026-11-03T13:15:00Z"
+      },
+      "remaining": {
+        "sendsThisHour": 57,
+        "sendsToday": 291,
+        "businessInitiatedToday": 18,
+        "newContactsToday": 10,
+        "thisContactThisHour": 9
+      }
+    }
+  }
+}

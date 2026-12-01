@@ -1,0 +1,27 @@
+{
+  "name": "introspect-401-token-inactive",
+  "description": "The secret is right but the token is not a live OAuth access token: unknown, malformed, expired, revoked, of a revoked or expired grant, of a disabled client, or a refresh or internal token. One body for every case. The MCP service answers its client with the 401 challenge (sign in again).",
+  "request": {
+    "method": "POST",
+    "path": "/internal/mcp/introspect",
+    "headers": {
+      "authorization": "Bearer FAKE_FIXTURE_introspection_secret_placeholder_0",
+      "content-type": "application/json"
+    },
+    "body": {
+      "token": "zc_ort_FAKE_FIXTURE_refresh_token_placeholder_000A"
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "cache-control": "no-store",
+      "pragma": "no-cache",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "error": "The access token is not active",
+      "code": "TOKEN_INACTIVE"
+    }
+  }
+}

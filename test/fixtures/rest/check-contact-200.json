@@ -1,0 +1,38 @@
+{
+  "operationId": "checkContact",
+  "method": "GET",
+  "path": "/api/v1/send/contacts/15550100042",
+  "status": 200,
+  "description": "A contact inside the window: every kind can be sent.",
+  "body": {
+    "contact": {
+      "id": "15550100042",
+      "kind": "phone",
+      "trusted": false
+    },
+    "relationship": "in_window",
+    "window": {
+      "open": true,
+      "lastInboundAt": "2026-11-02T13:20:00Z",
+      "closesAt": "2026-11-03T13:15:00Z"
+    },
+    "marketingOptOut": false,
+    "humanActive": {
+      "active": false,
+      "lastHumanReplyAt": null,
+      "until": null
+    },
+    "canSend": {
+      "text": "yes",
+      "media": "yes",
+      "template": "yes"
+    },
+    "reasons": [],
+    "remaining": {
+      "thisContactThisHour": 10,
+      "sendsThisHour": 57,
+      "businessInitiatedToday": 18,
+      "newContactsToday": 10
+    }
+  }
+}

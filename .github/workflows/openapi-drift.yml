@@ -1,0 +1,104 @@
+name: openapi-drift
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENAPI_URL: https://zapclaw.app/openapi.yaml
+      TARGET_VERSION: "1.10.0"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 22
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+
+      - name: Fetch the published openapi file
+        id: fetch
+        run: |
+          code=$(curl -sS -L --max-time 60 -o "$RUNNER_TEMP/openapi.yaml" -w '%{http_code}' "$OPENAPI_URL" || echo 000)
+          if [ "$code" != "200" ]; then
+            echo "::notice::$OPENAPI_URL answered $code, skipping the drift check."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=$(grep -m1 -E '^  version:' "$RUNNER_TEMP/openapi.yaml" | sed -E 's/^  version:[[:space:]]*"?([^"[:space:]]+)"?.*$/\1/')
+          if ! printf '%s' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::$OPENAPI_URL carries an unreadable version '$version'."
+            exit 1
+          fi
+          lowest=$(printf '%s %s' "$version" "$TARGET_VERSION" | tr ' ' '\n' | sort -V | head -n1)
+          if [ "$version" != "$TARGET_VERSION" ] && [ "$lowest" = "$version" ]; then
+            echo "::notice::$OPENAPI_URL carries version '$version', older than $TARGET_VERSION, skipping the drift check."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$version" != "$TARGET_VERSION" ]; then
+            echo "::warning::$OPENAPI_URL moved to version '$version'; raise TARGET_VERSION. Running the contract tests anyway."
+          fi
+          cp "$RUNNER_TEMP/openapi.yaml" openapi/openapi.yaml
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Generate the types
+        if: steps.fetch.outputs.ready == 'true'
+        run: npm run gen:types
+
+      - name: Run the contract tests
+        if: steps.fetch.outputs.ready == 'true'
+        run: npx vitest run test/contract
+
+      - name: Open a pull request when the pinned copy differs
+        if: steps.fetch.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- openapi/openapi.yaml; then
+            echo "::notice::The pinned openapi copy already matches the published file."
+            exit 0
+          fi
+          branch="openapi-drift/$(date -u +%Y%m%d)"
+          if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            echo "::notice::A pull request for $branch is already open."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add openapi/openapi.yaml src/api/types.gen.ts
+          git commit -m "chore: refresh the pinned openapi copy"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
+          gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --head "$branch" \
+            --title "Refresh the pinned openapi copy" \
+            --body "The published $OPENAPI_URL differs from openapi/openapi.yaml and the contract tests pass against it. Types regenerated."
+
+      - name: Open an issue on failure
+        if: failure() && steps.fetch.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "OpenAPI drift: contract tests fail against the published file" \
+            --body "The daily drift check failed against $OPENAPI_URL. Run: $RUN_URL"

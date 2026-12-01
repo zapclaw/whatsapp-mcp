@@ -1,0 +1,12 @@
+{
+  "operationId": "sendText",
+  "method": "POST",
+  "path": "/api/v1/send/text",
+  "status": 422,
+  "description": "Refused by the guard before Meta: the window is closed.",
+  "body": {
+    "error": "The 24 hour customer service window with this contact is closed; send an approved template instead.",
+    "code": "WINDOW_CLOSED",
+    "retryable": false
+  }
+}

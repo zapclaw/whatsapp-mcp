@@ -1,0 +1,65 @@
+{
+  "operationId": "getAgentKey",
+  "method": "GET",
+  "path": "/api/v1/key",
+  "status": 200,
+  "description": "An assistant key of an agency client, one number, default policy.",
+  "body": {
+    "client": {
+      "name": "Acme Store"
+    },
+    "organization": {
+      "name": "Northwind Agency",
+      "type": "agency"
+    },
+    "connection": {
+      "type": "api_key",
+      "name": "Claude Desktop",
+      "mode": "assistant",
+      "scopes": [
+        "account:read",
+        "conversations:read",
+        "messages:send"
+      ],
+      "expiresAt": "2027-01-31T12:00:00Z",
+      "dryRunOnly": false
+    },
+    "numbers": [
+      {
+        "from": "15550100001",
+        "displayName": "Acme Store",
+        "label": "Support"
+      }
+    ],
+    "policy": {
+      "coldOutreach": "approval",
+      "marketingOutsideWindow": "approval",
+      "exposureGuard": "approval",
+      "yieldToHumanHours": null,
+      "trustedRecipientCount": 1
+    },
+    "limits": {
+      "sendsPerHour": 60,
+      "sendsPerDay": 300,
+      "recipientsPerHour": 20,
+      "businessInitiatedPerDay": 20,
+      "newContactsPerDay": 10,
+      "sendsPerContactPerHour": 10,
+      "contactsReadPerHour": 30,
+      "contactsReadPerDay": 150
+    },
+    "remaining": {
+      "sendsThisHour": 57,
+      "sendsToday": 291,
+      "recipientsThisHour": 18,
+      "businessInitiatedToday": 18,
+      "newContactsToday": 10,
+      "contactsReadThisHour": 28,
+      "resetsAt": {
+        "hour": "2026-11-02T15:00:00Z",
+        "day": "2026-11-03T00:00:00Z"
+      }
+    },
+    "paused": false
+  }
+}

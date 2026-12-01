@@ -1,0 +1,55 @@
+{
+  "operationId": "listNumbers",
+  "method": "GET",
+  "path": "/api/v1/send/numbers",
+  "status": 200,
+  "description": "The existing number fields plus the agent fields; one number can send, one is restricted.",
+  "body": {
+    "numbers": [
+      {
+        "phoneNumberId": "100000000000001",
+        "displayPhoneNumber": "+1 555-010-0001",
+        "displayName": "Acme Store",
+        "label": "Support",
+        "qualityRating": "GREEN",
+        "status": "active",
+        "accountProblems": [],
+        "health": null,
+        "from": "15550100001",
+        "messagingTier": "TIER_1K",
+        "coexistence": true,
+        "registrationPending": false,
+        "restriction": {
+          "active": false,
+          "until": null,
+          "blocks": []
+        },
+        "canSend": true,
+        "cannotSendReason": null
+      },
+      {
+        "phoneNumberId": "100000000000002",
+        "displayPhoneNumber": "+1 555-010-0002",
+        "displayName": "Acme Store",
+        "label": "Sales",
+        "qualityRating": "YELLOW",
+        "status": "active",
+        "accountProblems": [],
+        "health": null,
+        "from": "15550100002",
+        "messagingTier": "TIER_250",
+        "coexistence": false,
+        "registrationPending": false,
+        "restriction": {
+          "active": true,
+          "until": "2026-11-05T12:00:00Z",
+          "blocks": [
+            "templates"
+          ]
+        },
+        "canSend": false,
+        "cannotSendReason": "NUMBER_RESTRICTED"
+      }
+    ]
+  }
+}

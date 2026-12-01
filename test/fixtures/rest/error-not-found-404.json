@@ -1,0 +1,11 @@
+{
+  "operationId": "getSendStatus",
+  "method": "GET",
+  "path": "/api/v1/send/status/hold_00000000-0000-4000-8000-000000000000",
+  "status": 404,
+  "description": "The same answer for an id of another client and an id that never existed.",
+  "body": {
+    "error": "Not found.",
+    "code": "NOT_FOUND"
+  }
+}

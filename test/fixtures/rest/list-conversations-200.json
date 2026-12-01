@@ -1,0 +1,50 @@
+{
+  "operationId": "listConversations",
+  "method": "GET",
+  "path": "/api/v1/send/conversations",
+  "status": 200,
+  "description": "Two contacts listed, one known by a BSUID; both became exposures.",
+  "body": {
+    "conversations": [
+      {
+        "contact": "15550100042",
+        "contactKind": "phone",
+        "profileName": {
+          "untrusted": true,
+          "value": "Jordan"
+        },
+        "lastMessageAt": "2026-11-02T13:20:00Z",
+        "lastDirection": "inbound",
+        "lastInboundAt": "2026-11-02T13:20:00Z",
+        "waitingReply": true,
+        "window": {
+          "open": true,
+          "closesAt": "2026-11-03T13:15:00Z"
+        },
+        "humanActiveUntil": null
+      },
+      {
+        "contact": "US.13491208655302741918",
+        "contactKind": "contactUserId",
+        "profileName": {
+          "untrusted": true,
+          "value": null
+        },
+        "lastMessageAt": "2026-11-01T09:05:00Z",
+        "lastDirection": "outbound",
+        "lastInboundAt": "2026-10-31T18:40:00Z",
+        "waitingReply": false,
+        "window": {
+          "open": false,
+          "closesAt": null
+        },
+        "humanActiveUntil": null
+      }
+    ],
+    "nextCursor": "eyJ0IjoiMjAyNi0xMS0wMVQwOTowNTowMFoiLCJpIjoiZml4dHVyZSJ9",
+    "exposure": {
+      "contacts": 2,
+      "sendsHeldUntil": "2026-11-02T14:15:00Z"
+    }
+  }
+}

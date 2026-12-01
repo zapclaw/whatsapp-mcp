@@ -1,0 +1,47 @@
+{
+  "operationId": "sendMedia",
+  "method": "POST",
+  "path": "/api/v1/send/media",
+  "status": 202,
+  "description": "Meta neither accepted nor refused (131000): not a success, not a failure; do not send again.",
+  "body": {
+    "message": {
+      "id": "2b8e6f10-9c4d-4e2a-b7f1-3c5d7e9f1a2b",
+      "direction": "outbound",
+      "to": "15550100042",
+      "contactUserId": null,
+      "type": "document",
+      "templateName": null,
+      "content": "Invoice for order 4410",
+      "contentStored": true,
+      "wamid": null,
+      "status": "indeterminate",
+      "errorMessage": null,
+      "metaErrorCode": null,
+      "sentAt": null,
+      "createdAt": "2026-11-02T14:00:00Z"
+    },
+    "delivery": "unknown",
+    "code": "DELIVERY_INDETERMINATE",
+    "meta_code": 131000,
+    "warning": "(#131000) Something went wrong. The message may have been delivered; repeat it only with the same Idempotency-Key.",
+    "agent": {
+      "kind": "media",
+      "from": "15550100001",
+      "contact": "15550100042",
+      "preview": "Invoice for order 4410",
+      "category": null,
+      "window": {
+        "open": true,
+        "closesAt": "2026-11-03T13:15:00Z"
+      },
+      "remaining": {
+        "sendsThisHour": 56,
+        "sendsToday": 290,
+        "businessInitiatedToday": 18,
+        "newContactsToday": 10,
+        "thisContactThisHour": 8
+      }
+    }
+  }
+}

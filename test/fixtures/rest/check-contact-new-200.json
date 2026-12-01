@@ -1,0 +1,47 @@
+{
+  "operationId": "checkContact",
+  "method": "GET",
+  "path": "/api/v1/send/contacts/15550100077",
+  "status": 200,
+  "description": "A contact who never wrote: text and media need the window, a template needs approval (assistant key).",
+  "body": {
+    "contact": {
+      "id": "15550100077",
+      "kind": "phone",
+      "trusted": false
+    },
+    "relationship": "new",
+    "window": {
+      "open": false,
+      "lastInboundAt": null,
+      "closesAt": null
+    },
+    "marketingOptOut": false,
+    "humanActive": {
+      "active": false,
+      "lastHumanReplyAt": null,
+      "until": null
+    },
+    "canSend": {
+      "text": "no",
+      "media": "no",
+      "template": "needs_approval"
+    },
+    "reasons": [
+      {
+        "code": "WINDOW_CLOSED",
+        "message": "The contact has not written to this number in the last 24 hours."
+      },
+      {
+        "code": "NEW_CONTACT",
+        "message": "This contact never wrote to this number; a template needs a person's approval."
+      }
+    ],
+    "remaining": {
+      "thisContactThisHour": 10,
+      "sendsThisHour": 57,
+      "businessInitiatedToday": 18,
+      "newContactsToday": 10
+    }
+  }
+}

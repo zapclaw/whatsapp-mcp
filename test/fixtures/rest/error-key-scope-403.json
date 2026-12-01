@@ -1,0 +1,13 @@
+{
+  "operationId": "readConversation",
+  "method": "GET",
+  "path": "/api/v1/send/conversations/15550100042/messages",
+  "status": 403,
+  "description": "An autonomous key without conversations:read.",
+  "body": {
+    "error": "This credential lacks the scope conversations:read; the account owner can add it to the key.",
+    "code": "KEY_SCOPE",
+    "retryable": false,
+    "scope": "conversations:read"
+  }
+}

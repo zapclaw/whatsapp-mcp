@@ -1,0 +1,12 @@
+{
+  "operationId": "sendText",
+  "method": "POST",
+  "path": "/api/v1/send/text",
+  "status": 503,
+  "description": "The counter store could not be read; the send fails closed.",
+  "body": {
+    "error": "The send guard is temporarily unavailable, so nothing was sent; retry with the same arguments.",
+    "code": "GUARD_UNAVAILABLE",
+    "retryable": true
+  }
+}

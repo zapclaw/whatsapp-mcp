@@ -1,0 +1,95 @@
+{
+  "manifest_version": "0.3",
+  "name": "zapclaw-whatsapp",
+  "display_name": "ZapClaw WhatsApp",
+  "version": "1.0.0",
+  "description": "WhatsApp for your business's AI agents on Meta's official Cloud API, with Coexistence.",
+  "long_description": "Lets Claude read and send WhatsApp messages for your business through ZapClaw, on Meta's official Cloud API. Sends from an AI agent key can be held for a person's approval. You need a ZapClaw account with a connected WhatsApp number and an AI agent key from the ZapClaw dashboard.",
+  "author": {
+    "name": "ZapClaw",
+    "url": "https://zapclaw.app"
+  },
+  "homepage": "https://zapclaw.app/whatsapp-mcp-server.html",
+  "documentation": "https://zapclaw.app/whatsapp-mcp-server.html",
+  "support": "https://github.com/zapclaw/whatsapp-mcp/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zapclaw/whatsapp-mcp"
+  },
+  "license": "MIT",
+  "keywords": ["whatsapp", "whatsapp-cloud-api", "whatsapp-business", "ai-agents", "coexistence"],
+  "server": {
+    "type": "node",
+    "entry_point": "dist/cli.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/cli.js"],
+      "env": {
+        "ZAPCLAW_API_KEY": "${user_config.api_key}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "zapclaw_whoami",
+      "description": "Shows what this connection can do: the business, its numbers, permissions and remaining sends."
+    },
+    {
+      "name": "whatsapp_list_numbers",
+      "description": "Lists the WhatsApp numbers this connection may send from, with each number's health."
+    },
+    {
+      "name": "whatsapp_list_templates",
+      "description": "Lists the message templates Meta approved for one of your numbers."
+    },
+    {
+      "name": "whatsapp_check_contact",
+      "description": "Reports what can be sent to one contact right now, including the 24-hour window state."
+    },
+    {
+      "name": "whatsapp_list_conversations",
+      "description": "Lists the contacts with recent messages on one of your numbers, newest first."
+    },
+    {
+      "name": "whatsapp_read_conversation",
+      "description": "Returns the latest messages between one of your numbers and one contact."
+    },
+    {
+      "name": "whatsapp_send_text",
+      "description": "Sends one text message while the contact's 24-hour window is open."
+    },
+    {
+      "name": "whatsapp_send_template",
+      "description": "Sends one approved template, the only message allowed outside the 24-hour window."
+    },
+    {
+      "name": "whatsapp_send_media",
+      "description": "Sends one image, document, video or audio file by an https link."
+    },
+    {
+      "name": "whatsapp_mark_read",
+      "description": "Marks one message as read and can show a typing indicator."
+    },
+    {
+      "name": "whatsapp_get_send_status",
+      "description": "Returns the current state of a message or held send, with the reason when it failed."
+    }
+  ],
+  "tools_generated": false,
+  "user_config": {
+    "api_key": {
+      "type": "string",
+      "title": "ZapClaw AI agent key",
+      "description": "AI agent key from https://app.zapclaw.app/api-keys (starts with zc_agent_). Claude Desktop stores it as a secret.",
+      "required": true,
+      "sensitive": true
+    }
+  },
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  }
+}

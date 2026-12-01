@@ -1,0 +1,27 @@
+{
+  "name": "introspect-403-agents-not-enabled",
+  "description": "A live access token of a grant whose organization is outside the Agents lock (decisions 103 and 118). No internal token is minted. The body is contracts/agents-lock/fixtures/403-agents-not-enabled.json, the answer an AI agent key gets from the REST API.",
+  "request": {
+    "method": "POST",
+    "path": "/internal/mcp/introspect",
+    "headers": {
+      "authorization": "Bearer FAKE_FIXTURE_introspection_secret_placeholder_0",
+      "content-type": "application/json"
+    },
+    "body": {
+      "token": "zc_oat_FAKE_FIXTURE_access_token_placeholder_0000A"
+    }
+  },
+  "response": {
+    "status": 403,
+    "headers": {
+      "cache-control": "no-store",
+      "pragma": "no-cache",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "error": "ZapClaw Agents is not available for this account.",
+      "code": "AGENTS_NOT_ENABLED"
+    }
+  }
+}

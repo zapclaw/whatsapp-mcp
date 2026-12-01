@@ -1,0 +1,34 @@
+{
+  "operationId": "preflightSend",
+  "method": "POST",
+  "path": "/api/v1/send/preflight",
+  "status": 200,
+  "description": "A text to a contact whose window is closed would be refused.",
+  "body": {
+    "outcome": "would_refuse",
+    "reasons": [],
+    "refusal": {
+      "error": "The 24 hour customer service window with this contact is closed; send an approved template instead.",
+      "code": "WINDOW_CLOSED",
+      "retryable": false
+    },
+    "agent": {
+      "kind": "text",
+      "from": "15550100001",
+      "contact": "15550100077",
+      "preview": "Your order 4410 left our warehouse today.",
+      "category": null,
+      "window": {
+        "open": false,
+        "closesAt": null
+      },
+      "remaining": {
+        "sendsThisHour": 57,
+        "sendsToday": 291,
+        "businessInitiatedToday": 18,
+        "newContactsToday": 10,
+        "thisContactThisHour": 10
+      }
+    }
+  }
+}

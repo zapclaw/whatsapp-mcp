@@ -1,0 +1,20 @@
+{
+  "name": "rest-401-internal-token-invalid",
+  "description": "The REST API answer to an internal token that no longer resolves to a live grant (revoked grant, revoked or expired token, disabled client, OAuth switched off). No code, like the invalid key 401 of the M9 table: the credential itself is the problem.",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/send/numbers",
+    "headers": {
+      "authorization": "Bearer zc_int_FAKE_FIXTURE_internal_token_placeholder_00A"
+    }
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "error": "Invalid or expired access token"
+    }
+  }
+}

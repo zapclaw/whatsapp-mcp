@@ -1,0 +1,13 @@
+{
+  "operationId": "sendTemplate",
+  "method": "POST",
+  "path": "/api/v1/send/template",
+  "status": 400,
+  "description": "Meta withheld a marketing message to this contact in the last 24 hours (local marker).",
+  "body": {
+    "error": "Meta is holding marketing messages to this contact; do not resend before 2026-11-03T09:30:00Z.",
+    "code": "MARKETING_HELD_BY_META",
+    "retryable": false,
+    "retryAfter": "2026-11-03T09:30:00Z"
+  }
+}

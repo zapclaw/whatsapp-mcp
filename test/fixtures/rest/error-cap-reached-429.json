@@ -1,0 +1,19 @@
+{
+  "operationId": "sendText",
+  "method": "POST",
+  "path": "/api/v1/send/text",
+  "status": 429,
+  "headers": {
+    "Retry-After": "1200"
+  },
+  "description": "The key reached its sends per hour.",
+  "body": {
+    "error": "The credential cap sendsPerHour of 60 is reached; it resets at 2026-11-02T15:00:00Z.",
+    "code": "CAP_REACHED",
+    "retryable": false,
+    "cap": "sendsPerHour",
+    "scope": "credential",
+    "limit": 60,
+    "retryAfter": "2026-11-02T15:00:00Z"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "operationId": "getSendStatus",
+  "method": "GET",
+  "path": "/api/v1/send/status/hold_5e3a1c9b-7d2f-4a6e-8b0c-1d3e5f7a9b2c",
+  "status": 200,
+  "description": "A held send still waiting for a person (hold_ followed by the holdId of the 202).",
+  "body": {
+    "id": "hold_5e3a1c9b-7d2f-4a6e-8b0c-1d3e5f7a9b2c",
+    "kind": "held_send",
+    "status": "held",
+    "messageId": null,
+    "error": null,
+    "updatedAt": "2026-11-02T14:00:00Z"
+  }
+}

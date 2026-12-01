@@ -1,0 +1,33 @@
+{
+  "operationId": "preflightSend",
+  "method": "POST",
+  "path": "/api/v1/send/preflight",
+  "status": 200,
+  "description": "The rendered template would wait for a person.",
+  "body": {
+    "outcome": "would_hold",
+    "reasons": [
+      "CROSS_CONTACT",
+      "NEW_CONTACT"
+    ],
+    "refusal": null,
+    "agent": {
+      "kind": "template",
+      "from": "15550100001",
+      "contact": "15550100077",
+      "preview": "Hello Sam, your order 4410 is ready for pickup at Store 2.",
+      "category": "UTILITY",
+      "window": {
+        "open": false,
+        "closesAt": null
+      },
+      "remaining": {
+        "sendsThisHour": 57,
+        "sendsToday": 291,
+        "businessInitiatedToday": 18,
+        "newContactsToday": 10,
+        "thisContactThisHour": 10
+      }
+    }
+  }
+}

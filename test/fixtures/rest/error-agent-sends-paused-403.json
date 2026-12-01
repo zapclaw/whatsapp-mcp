@@ -1,0 +1,13 @@
+{
+  "operationId": "sendTemplate",
+  "method": "POST",
+  "path": "/api/v1/send/template",
+  "status": 403,
+  "description": "The client switch Pause AI agent sends is on.",
+  "body": {
+    "error": "AI agent sends are paused, so nothing was sent.",
+    "code": "AGENT_SENDS_PAUSED",
+    "retryable": false,
+    "scope": "client"
+  }
+}

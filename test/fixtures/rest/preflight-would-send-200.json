@@ -1,0 +1,30 @@
+{
+  "operationId": "preflightSend",
+  "method": "POST",
+  "path": "/api/v1/send/preflight",
+  "status": 200,
+  "description": "A text inside the window would be sent.",
+  "body": {
+    "outcome": "would_send",
+    "reasons": [],
+    "refusal": null,
+    "agent": {
+      "kind": "text",
+      "from": "15550100001",
+      "contact": "15550100042",
+      "preview": "Your order 4410 left our warehouse today.",
+      "category": null,
+      "window": {
+        "open": true,
+        "closesAt": "2026-11-03T13:15:00Z"
+      },
+      "remaining": {
+        "sendsThisHour": 57,
+        "sendsToday": 291,
+        "businessInitiatedToday": 18,
+        "newContactsToday": 10,
+        "thisContactThisHour": 9
+      }
+    }
+  }
+}

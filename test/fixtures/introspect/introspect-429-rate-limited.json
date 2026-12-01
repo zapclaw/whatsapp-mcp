@@ -1,0 +1,29 @@
+{
+  "name": "introspect-429-rate-limited",
+  "description": "The caller passed 1200 requests in a minute. retryAfterSeconds and Retry-After say when to try again (at most 60).",
+  "request": {
+    "method": "POST",
+    "path": "/internal/mcp/introspect",
+    "headers": {
+      "authorization": "Bearer FAKE_FIXTURE_introspection_secret_placeholder_0",
+      "content-type": "application/json"
+    },
+    "body": {
+      "token": "zc_oat_FAKE_FIXTURE_access_token_placeholder_0000A"
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "retry-after": "60",
+      "cache-control": "no-store",
+      "pragma": "no-cache",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "error": "Too many introspection requests. Try again later.",
+      "code": "RATE_LIMITED",
+      "retryAfterSeconds": 60
+    }
+  }
+}

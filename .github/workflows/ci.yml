@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 22
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Contract tests against the pinned openapi copy
+        run: npm run test:contract
+
+      - name: End to end tests with the Inspector check (builds first)
+        run: npm run test:e2e
+
+      - name: Stub package test
+        run: npm run test:stub
+
+      - name: Validate the MCPB manifest
+        run: npx --no-install mcpb validate manifest.json
+
+      - name: Build the container image (no push)
+        run: docker build --pull=false --tag zapclaw-whatsapp-mcp:ci .

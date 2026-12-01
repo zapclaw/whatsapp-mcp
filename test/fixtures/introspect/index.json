@@ -1,0 +1,23 @@
+{
+  "description": "Recorded examples of POST /internal/mcp/introspect on the backend internal listener (MCPG-43, plan M13.1 and M13.4) and of the REST API answer to a dead internal token. backend/tests/mcp/oauthIntrospect.test.js proves the live handler output matches every file. Secrets and tokens are format correct placeholders that carry FAKE_FIXTURE: the secret has the shape of MCP_INTROSPECT_SECRET, every token the shape tokenFormat.js mints (prefix, 42 base64url characters, a last one of AEIMQUYcgkosw048), the client id the shape of a DCR client id; ids and timestamps are placeholders of their own format. Every other value is exact.",
+  "placeholders": {
+    "secret": "FAKE_FIXTURE_introspection_secret_placeholder_0",
+    "accessToken": "zc_oat_FAKE_FIXTURE_access_token_placeholder_0000A",
+    "refreshToken": "zc_ort_FAKE_FIXTURE_refresh_token_placeholder_000A",
+    "internalToken": "zc_int_FAKE_FIXTURE_internal_token_placeholder_00A",
+    "clientId": "zc_client_FAKE_FIXTURE_client_0A",
+    "grantId": "11111111-1111-4111-8111-111111111111",
+    "organizationId": "22222222-2222-4222-8222-222222222222",
+    "tenantId": "33333333-3333-4333-8333-333333333333"
+  },
+  "files": [
+    "introspect-200.json",
+    "introspect-401-secret.json",
+    "introspect-401-token-inactive.json",
+    "introspect-403-agents-not-enabled.json",
+    "introspect-400-validation.json",
+    "introspect-429-rate-limited.json",
+    "introspect-404-disabled.json",
+    "rest-401-internal-token-invalid.json"
+  ]
+}

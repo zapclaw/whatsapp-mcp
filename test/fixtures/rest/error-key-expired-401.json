@@ -1,0 +1,11 @@
+{
+  "operationId": "getAgentKey",
+  "method": "GET",
+  "path": "/api/v1/key",
+  "status": 401,
+  "description": "The key passed its expiry.",
+  "body": {
+    "error": "This API key has expired.",
+    "code": "KEY_EXPIRED"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "introspect-400-validation",
+  "description": "The secret is right but the body is not JSON holding only the access token in token.",
+  "request": {
+    "method": "POST",
+    "path": "/internal/mcp/introspect",
+    "headers": {
+      "authorization": "Bearer FAKE_FIXTURE_introspection_secret_placeholder_0",
+      "content-type": "application/json"
+    },
+    "body": {
+      "access_token": "zc_oat_FAKE_FIXTURE_access_token_placeholder_0000A"
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "cache-control": "no-store",
+      "pragma": "no-cache",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "error": "The body must be JSON holding only the access token in token",
+      "code": "VALIDATION_FAILED"
+    }
+  }
+}

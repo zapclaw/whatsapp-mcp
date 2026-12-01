@@ -1,0 +1,245 @@
+name: registry
+
+# Publishes server.json to the official MCP registry under the namespace app.zapclaw/*.
+#
+# Runs after the release workflow succeeds on a v* tag, and by hand (for 1.0.0 once the
+# auth file https://zapclaw.app/.well-known/mcp-registry-auth and the remote endpoint are live).
+# Only stable versions are published, and a version the registry already has is skipped, so a
+# rerun after a partial failure is safe. Versions in the registry are immutable.
+#
+# Two jobs, so that no code from the repository ever runs next to the signing key:
+#   prepare  checks out the released commit, decides whether the version is published, and
+#            injects the SHA-256 of the released MCPB into a copy of server.json. It has no
+#            secret and no environment. It hands the copy over as a one day artifact.
+#   publish  runs in the GitHub environment "registry" (limited to v* tags and main, with a
+#            required reviewer). It checks out nothing: it downloads the copy, installs the
+#            pinned and verified mcp-publisher, logs in with the Ed25519 key of the secret
+#            MCP_REGISTRY_KEY (an environment secret, see release/registry-key.md) and publishes.
+#            The secret is read by one step only and is masked before it is used.
+# No npm token and no OIDC permission exist in this file.
+
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Check the version, download the MCPB and inject its SHA-256, but do not log in or publish"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: registry
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # A manual run only from main or from a release tag. An automatic run only after a
+    # successful release of a tag push in this same repository.
+    if: >-
+      (github.event_name == 'workflow_dispatch'
+        && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
+      || (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push'
+        && github.event.workflow_run.head_repository.full_name == github.repository)
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+    env:
+      REGISTRY_API: https://registry.modelcontextprotocol.io/v0.1/servers
+    steps:
+      - name: Check out the released commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # The tags are needed to prove that a manual run sits on the commit of its tag.
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Set up Node 22
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+
+      - name: Decide whether this version is published
+        id: plan
+        env:
+          TRIGGER_REF: ${{ github.event.workflow_run.head_branch }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./server.json').version")
+          package_version=$(node -p "require('./package.json').version")
+          name=$(node -p "encodeURIComponent(require('./server.json').name)")
+          # The whole value must be a version. A line break would let a second line ride along
+          # into GITHUB_OUTPUT, and grep alone accepts a value when any one of its lines matches.
+          version_pattern='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+          case "$version" in
+            *$'\n'* | *$'\r'*)
+              echo "::error::server.json carries a version with a line break."
+              exit 1
+              ;;
+          esac
+          if ! [[ "$version" =~ $version_pattern ]]; then
+            echo "::error::server.json carries an unreadable version '$version'."
+            exit 1
+          fi
+          if [ "$version" != "$package_version" ]; then
+            echo "::error::server.json version '$version' differs from package.json version '$package_version'."
+            exit 1
+          fi
+          if [ "$EVENT_NAME" = "workflow_run" ] && [ "$TRIGGER_REF" != "v$version" ]; then
+            echo "::error::The release ran for '$TRIGGER_REF' but server.json carries version '$version'."
+            exit 1
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            # Versions in the registry are immutable, so a manual run publishes the files of the
+            # released tag and nothing newer that happens to carry the same version.
+            if ! tag_commit=$(git rev-parse --verify --quiet "refs/tags/v${version}^{commit}"); then
+              echo "::error::There is no tag v$version in this repository, so there is no release to publish."
+              exit 1
+            fi
+            head_commit=$(git rev-parse HEAD)
+            if [ "$tag_commit" != "$head_commit" ]; then
+              echo "::error::A manual run must sit on the commit of tag v$version ($tag_commit), not on $head_commit."
+              exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in
+            *-*)
+              echo "::notice::Version $version is a prerelease; only stable versions go to the registry."
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+              ;;
+          esac
+          code=$(curl -sS -L --max-time 60 -o /dev/null -w '%{http_code}' "$REGISTRY_API/$name/versions/$version" || echo 000)
+          case "$code" in
+            200)
+              echo "::notice::Version $version is already in the registry, nothing to publish."
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              ;;
+            404)
+              echo "publish=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::The registry answered $code when asked for version $version."
+              exit 1
+              ;;
+          esac
+
+      - name: Inject the SHA-256 of the released MCPB into a copy of server.json
+        if: steps.plan.outputs.publish == 'true'
+        run: node .github/scripts/inject-mcpb-sha.mjs --in server.json --out "$RUNNER_TEMP/registry/server.json"
+
+      - name: Hand the injected copy to the publish job
+        if: steps.plan.outputs.publish == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: registry-server-json
+          path: ${{ runner.temp }}/registry/server.json
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The signing key lives in this environment only. A dry run stops after the prepare job.
+    environment: registry
+    if: needs.prepare.outputs.publish == 'true' && inputs.dry_run != true
+    env:
+      # mcp-publisher release, pinned. The digest is the one upstream lists for the linux amd64
+      # archive in registry_1.8.1_checksums.txt of that release.
+      MCP_PUBLISHER_VERSION: v1.8.1
+      MCP_PUBLISHER_ASSET: mcp-publisher_linux_amd64.tar.gz
+      MCP_PUBLISHER_SHA256: a06c9096dcb9727c13555b6be26c7effa707b01f06a4c561ba7a3635443cf2cc
+      REGISTRY_API: https://registry.modelcontextprotocol.io/v0.1/servers
+      REGISTRY_DOMAIN: zapclaw.app
+    steps:
+      - name: Download the injected server.json
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: registry-server-json
+          path: ${{ runner.temp }}/registry
+
+      - name: Check the injected server.json against the planned version
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/registry/server.json"
+          test -f "$file"
+          got=$(node -p "require(process.argv[1]).version" "$file")
+          name=$(node -p "require(process.argv[1]).name" "$file")
+          if [ "$got" != "$VERSION" ]; then
+            echo "::error::The injected server.json carries version '$got', the plan said '$VERSION'."
+            exit 1
+          fi
+          case "$name" in
+            app.zapclaw/*) ;;
+            *)
+              echo "::error::The injected server.json is not under the namespace app.zapclaw/."
+              exit 1
+              ;;
+          esac
+
+      - name: Download mcp-publisher and verify its SHA-256
+        run: |
+          set -euo pipefail
+          url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/${MCP_PUBLISHER_ASSET}"
+          curl -sS -L --fail --max-time 120 -o "$RUNNER_TEMP/$MCP_PUBLISHER_ASSET" "$url"
+          printf '%s  %s\n' "$MCP_PUBLISHER_SHA256" "$RUNNER_TEMP/$MCP_PUBLISHER_ASSET" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/publisher"
+          tar -xzf "$RUNNER_TEMP/$MCP_PUBLISHER_ASSET" -C "$RUNNER_TEMP/publisher" mcp-publisher
+          test -x "$RUNNER_TEMP/publisher/mcp-publisher"
+
+      - name: Log in to the registry with the namespace key
+        env:
+          MCP_REGISTRY_KEY: ${{ secrets.MCP_REGISTRY_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MCP_REGISTRY_KEY" ]; then
+            echo "::error::The Actions secret MCP_REGISTRY_KEY is not set in the registry environment. Run release/registry-key.mjs with --gh first."
+            exit 1
+          fi
+          echo "::add-mask::$MCP_REGISTRY_KEY"
+          if ! printf '%s' "$MCP_REGISTRY_KEY" | grep -qE '^[0-9a-f]{64}$'; then
+            echo "::error::MCP_REGISTRY_KEY is not a 64 character lowercase hex Ed25519 seed."
+            exit 1
+          fi
+          "$RUNNER_TEMP/publisher/mcp-publisher" login http --domain "$REGISTRY_DOMAIN" --private-key "$MCP_REGISTRY_KEY"
+
+      - name: Publish server.json to the registry
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/publisher/mcp-publisher" publish "$RUNNER_TEMP/registry/server.json"
+
+      - name: Confirm the registry lists the version
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          name=$(node -p "encodeURIComponent(require(process.argv[1]).name)" "$RUNNER_TEMP/registry/server.json")
+          for attempt in 1 2 3 4 5; do
+            code=$(curl -sS -L --max-time 30 -o /dev/null -w '%{http_code}' "$REGISTRY_API/$name/versions/$VERSION" || echo 000)
+            if [ "$code" = "200" ]; then
+              echo "::notice::The registry lists version $VERSION."
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::The registry does not list version $VERSION after publishing (last answer $code)."
+          exit 1
+
+      - name: Remove the registry token file
+        if: always()
+        run: rm -f "$HOME/.config/mcp-publisher/token.json"

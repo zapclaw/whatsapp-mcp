@@ -1,0 +1,25 @@
+{
+  "name": "introspect-404-disabled",
+  "description": "Introspection is off: OAUTH_ENABLED is not true, or MCP_INTROSPECT_SECRET is unset or unusable. The internal app 404 body, so off looks like no route.",
+  "request": {
+    "method": "POST",
+    "path": "/internal/mcp/introspect",
+    "headers": {
+      "authorization": "Bearer FAKE_FIXTURE_introspection_secret_placeholder_0",
+      "content-type": "application/json"
+    },
+    "body": {
+      "token": "zc_oat_FAKE_FIXTURE_access_token_placeholder_0000A"
+    }
+  },
+  "response": {
+    "status": 404,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "body": {
+      "error": "Route not found",
+      "code": "ROUTE_NOT_FOUND"
+    }
+  }
+}

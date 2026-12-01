@@ -1,0 +1,13 @@
+{
+  "operationId": "sendText",
+  "method": "POST",
+  "path": "/api/v1/send/text",
+  "status": 422,
+  "description": "A person replied from the WhatsApp Business app (autonomous key).",
+  "body": {
+    "error": "A person from the business is handling this conversation until 2026-11-03T13:22:00Z.",
+    "code": "HUMAN_ACTIVE",
+    "retryable": false,
+    "until": "2026-11-03T13:22:00Z"
+  }
+}

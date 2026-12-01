@@ -1,0 +1,12 @@
+{
+  "operationId": "sendText",
+  "method": "POST",
+  "path": "/api/v1/send/text",
+  "status": 403,
+  "description": "A number of the client outside the key's list; the detail never carries a phone number.",
+  "body": {
+    "error": "This credential may not send from this number.",
+    "code": "NUMBER_NOT_ALLOWED",
+    "retryable": false
+  }
+}
