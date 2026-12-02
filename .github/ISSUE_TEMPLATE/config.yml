@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Account, plan or WhatsApp number problem
+    url: https://app.zapclaw.app/support/new
+    about: Questions about your ZapClaw account, plan, numbers, messages or keys go to support in the dashboard, where we can see your account.
+  - name: Report a security vulnerability
+    url: https://github.com/zapclaw/whatsapp-mcp/blob/main/SECURITY.md
+    about: Never open a public issue for a vulnerability. SECURITY.md explains how to report it privately.

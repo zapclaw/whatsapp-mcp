@@ -7,7 +7,10 @@ export interface paths {
     "/api/v1/send/text": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -27,7 +30,10 @@ export interface paths {
     "/api/v1/send/template": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -47,7 +53,10 @@ export interface paths {
     "/api/v1/send/media": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -68,7 +77,10 @@ export interface paths {
     "/api/v1/send/location": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -88,7 +100,10 @@ export interface paths {
     "/api/v1/send/contacts": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -108,7 +123,10 @@ export interface paths {
     "/api/v1/send/reaction": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -128,7 +146,10 @@ export interface paths {
     "/api/v1/send/interactive": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -148,7 +169,10 @@ export interface paths {
     "/api/v1/send/typing": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -169,7 +193,10 @@ export interface paths {
     "/api/v1/send/read": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -190,7 +217,10 @@ export interface paths {
     "/api/v1/send/numbers": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -211,7 +241,10 @@ export interface paths {
     "/api/v1/send/messages": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -235,12 +268,14 @@ export interface paths {
          *     parameter is given once; a repeated one answers 400
          *     "<name> must be given once".
          *
-         *     On the free plan, received messages whose delivery is held by the plan
-         *     limit (above 500 messages a month) are left out of every page until
-         *     the account subscribes. Messages sent through the API are always
-         *     listed. A released hold makes the held messages appear in their place
-         *     in the order, which can be behind a cursor already passed, so walk the
-         *     list again from the first page to collect them.
+         *     While the account is paused at its allowance (see the description of
+         *     this API), the messages its numbers receive and the ones typed in the
+         *     WhatsApp Business app on the phone are held and left out of every
+         *     page until each one is released; a discarded one is never listed.
+         *     Messages sent through the API are always listed. A released message
+         *     appears in its place in the order, which can be behind a cursor
+         *     already passed, so walk the list again from the first page to collect
+         *     them.
          *
          *     Retention: messages are kept for the organization's message retention,
          *     90 days by default, configurable to 30, 7 or 0 (no content kept), and
@@ -260,7 +295,10 @@ export interface paths {
     "/api/v1/send/messages/export": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -269,8 +307,8 @@ export interface paths {
          * @description Downloads the messages of a time range as one CSV file, newest first.
          *     It takes the filters of GET /api/v1/send/messages, with no `cursor`
          *     and no `limit`, and holds the messages the list would return for them.
-         *     On the free plan, received messages held by the plan limit are left
-         *     out until the account subscribes.
+         *     Messages held while the account is paused at its allowance are left
+         *     out here too, until each one is released.
          *
          *     Range: at most 31 days. `until` defaults to now and `since` to 31 days
          *     before `until`. A longer range answers 400 `EXPORT_RANGE_TOO_LONG`.
@@ -319,13 +357,16 @@ export interface paths {
     "/api/v1/send/messages/{id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
         /**
          * Get a single message
-         * @description Looks up a single message by its ZapClaw id. Answers 404 for a received message whose delivery is held by the free plan limit, until the account subscribes, and for a message deleted at the end of the organization's message retention. A message stored without its content (retention 0) answers `content` null and `contentStored` false.
+         * @description Looks up a single message by its ZapClaw id. Answers 404 for a message held while the account is paused at its allowance and not released, and for a message deleted at the end of the organization's message retention. A message stored without its content (retention 0) answers `content` null and `contentStored` false.
          */
         get: operations["getMessage"];
         put?: never;
@@ -339,7 +380,10 @@ export interface paths {
     "/api/v1/media": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -359,7 +403,10 @@ export interface paths {
     "/api/v1/media/{mediaId}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -387,7 +434,10 @@ export interface paths {
     "/api/v1/send/templates": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -427,7 +477,10 @@ export interface paths {
     "/api/v1/send/templates/replicable": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -447,7 +500,10 @@ export interface paths {
     "/api/v1/send/templates/replicate": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -475,7 +531,10 @@ export interface paths {
     "/api/v1/send/templates/recreate": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -513,7 +572,10 @@ export interface paths {
     "/api/v1/send/templates/{id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -579,7 +641,10 @@ export interface paths {
     "/api/v1/profile": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -600,7 +665,10 @@ export interface paths {
     "/api/v1/profile/name": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -620,7 +688,10 @@ export interface paths {
     "/api/v1/profile/photo": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -640,7 +711,10 @@ export interface paths {
     "/api/v1/block": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -665,7 +739,10 @@ export interface paths {
     "/api/v1/qr-codes": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -686,7 +763,10 @@ export interface paths {
     "/api/v1/qr-codes/{code}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -703,7 +783,10 @@ export interface paths {
     "/api/v1/automation": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -724,7 +807,10 @@ export interface paths {
     "/api/v1/analytics/pricing": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -744,7 +830,10 @@ export interface paths {
     "/api/v1/usage": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -761,7 +850,14 @@ export interface paths {
          *     phone itself, imported history, webhook redeliveries and sends Meta
          *     does not accept. A sent message counts once Meta accepts it, and is
          *     given back if Meta reports it could not be delivered: `outbound` and
-         *     `total` go down by one when that report arrives.
+         *     `total` go down by one when that report arrives. A message received
+         *     while the account is paused at its allowance is counted only when it
+         *     is released, at that moment, and never if it is discarded.
+         *
+         *     `balancePause` says whether the account is paused at its allowance
+         *     (no prepaid credit left over the allowance, or the limit of a plan
+         *     that sells no extra messages), why, since when, and how many messages of the key's client
+         *     wait in the queue.
          *
          *     `messages` is the whole account. On an Agency account that is the one
          *     pool every client draws from, and the answer also carries `client`,
@@ -784,7 +880,10 @@ export interface paths {
     "/api/v1/webhook/deliveries": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -804,8 +903,9 @@ export interface paths {
          *     delivery keeps its payload only until it is delivered, and every
          *     delivery, delivered or not, is deleted 7 days after its event was
          *     recorded; a delivered one is listed with `contentStored: false`. A
-         *     resend keeps the expiry of the delivery it copies. A delivery held
-         *     by the free plan limit is listed with `heldReason: plan_limit`. Each
+         *     resend keeps the expiry of the delivery it copies. A message held
+         *     while the account is paused at its allowance is not a delivery yet,
+         *     so it is listed only once it is released. Each
          *     delivery says its destination in `integrationMode` and why it did not
          *     land in `reason`, and the list can be filtered by either. Each call
          *     counts toward the API rate limit and shows in the dashboard Logs.
@@ -822,7 +922,10 @@ export interface paths {
     "/api/v1/webhook/deliveries/redeliver": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -834,13 +937,13 @@ export interface paths {
          *     at a steady pace, each with the `X-ZapClaw-Redelivery` header. Resends
          *     are sent after the regular retries and the paced release. ZapClaw sends
          *     what is due in batches. Each batch is filled first with each event's
-         *     own retries and what a resume or a subscription releases, earliest due
+         *     own retries and what a resume releases, earliest due
          *     first, and those are sent first; resends take the room left in the
          *     batch, earliest due first too. So however many resends are queued,
          *     none takes the place of a retry or a release. The same goes for the
          *     resends ZapClaw queues itself after an outage and for the retries of
          *     any resend. Skips
-         *     deliveries held by the free plan limit, deliveries that already have a
+         *     deliveries that already have a
          *     resend, deliveries that no longer hold their payload (`contentStored`
          *     false: delivered while the organization kept no message content), and
          *     deliveries of a webhook that is switched off or paused, so
@@ -863,13 +966,16 @@ export interface paths {
     "/api/v1/webhook/deliveries/{id}": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
         /**
          * Get a webhook delivery
-         * @description One delivery with the body that was sent and what your endpoint answered. `payload` is null while the delivery is held by the free plan limit, and once a delivery was delivered while the organization kept no message content (message retention 0): then `contentStored` is false and `responseBody` is null too. The signing secret is never included. With an API key, `url` is only the scheme and host of the webhook URL, and in `responseBody`, whoever wrote it, every URL is cut to its own scheme and host (or `[url hidden]`), while the webhook URL's path, alone or with its query, and its pieces of 8 characters or more become `[path hidden]` where the text repeats them as they were posted; the dashboard reads both whole, and every other field is the same on both.
+         * @description One delivery with the body that was sent and what your endpoint answered. `payload` is null once a delivery was delivered while the organization kept no message content (message retention 0): then `contentStored` is false and `responseBody` is null too. The signing secret is never included. With an API key, `url` is only the scheme and host of the webhook URL, and in `responseBody`, whoever wrote it, every URL is cut to its own scheme and host (or `[url hidden]`), while the webhook URL's path, alone or with its query, and its pieces of 8 characters or more become `[path hidden]` where the text repeats them as they were posted; the dashboard reads both whole, and every other field is the same on both.
          */
         get: operations["getWebhookDelivery"];
         put?: never;
@@ -883,7 +989,10 @@ export interface paths {
     "/api/v1/webhook/deliveries/{id}/redeliver": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -903,7 +1012,10 @@ export interface paths {
     "/api/v1/key": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -949,7 +1061,7 @@ export interface paths {
         };
         /**
          * List recent conversations
-         * @description Lists the contacts with messages on one number in the last 30 days, newest first, with no message text. Profile names come wrapped as untrusted, capped at 60 characters. Every listed contact is recorded as an exposure of the key (and of its X-ZapClaw-Run), so sends from this key to other contacts are held or refused for 15 minutes; exposure.sendsHeldUntil says until when. Messages held by the Free plan forwarding hold are left out. Needs conversations:read; at most 20 calls per hour per key (429 CAP_REACHED).
+         * @description Lists the contacts with messages on one number in the last 30 days, newest first, with no message text. Profile names come wrapped as untrusted, capped at 60 characters. Every listed contact is recorded as an exposure of the key (and of its X-ZapClaw-Run), so sends from this key to other contacts are held or refused for 15 minutes; exposure.sendsHeldUntil says until when. Messages held while the account is paused at its allowance are left out. Needs conversations:read; at most 20 calls per hour per key (429 CAP_REACHED).
          */
         get: operations["listConversations"];
         put?: never;
@@ -969,7 +1081,7 @@ export interface paths {
         };
         /**
          * Read a conversation
-         * @description Returns the latest messages between one number and one contact, both directions, oldest first within the page. Text and captions written by the contact come in fields with untrusted true, capped at 1,000 characters per message and 12,000 per page (truncated says when a text was cut). Messages the business typed in the WhatsApp Business app carry sentBy whatsapp_app. Media is described, never downloaded. The call records an exposure to this contact with the returned message ids and counts toward the read caps (429 CAP_REACHED). The contact gets no read receipt. Messages held by the Free plan forwarding hold are left out. Needs conversations:read. A cursor issued for another client or another contact answers 404.
+         * @description Returns the latest messages between one number and one contact, both directions, oldest first within the page. Text and captions written by the contact come in fields with untrusted true, capped at 1,000 characters per message and 12,000 per page (truncated says when a text was cut). Messages the business typed in the WhatsApp Business app carry sentBy whatsapp_app. Media is described, never downloaded. The call records an exposure to this contact with the returned message ids and counts toward the read caps (429 CAP_REACHED). The contact gets no read receipt. Messages held while the account is paused at its allowance are left out. Needs conversations:read. A cursor issued for another client or another contact answers 404.
          */
         get: operations["readConversation"];
         put?: never;
@@ -1014,6 +1126,1162 @@ export interface paths {
          * @description Runs every check an agent send meets (evaluation steps 1 to 11 and 13 of the send guard), renders a template, and returns would_send, would_hold or would_refuse with the reasons. Never calls Meta, never consumes a send cap, records no exposure and creates no hold. A guard refusal is a 200 answer with outcome would_refuse and the refusal in `refusal`; only a malformed request (400), the credential (401), a missing scope (403 KEY_SCOPE), the preflight limit of 600 per 15 minutes per key (429 CAP_REACHED) and an unavailable guard store (503 GUARD_UNAVAILABLE) are HTTP errors. Needs messages:send. A dryRunOnly key answers every real send with the same verdicts.
          */
         post: operations["preflightSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Describe the calling admin key
+         * @description Needs no permission. Returns the calling key: its name, prefix, permissions, expiry, IP list and the account it belongs to. Needs no permission. Never returns the key text.
+         */
+        get: operations["adminGetKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Describe the account
+         * @description Needs no permission. The organization, its plan and billing cycle, the message retention in days, whether the DPA is accepted and its version, the AI consent state, and whether connect links are enabled and the agency terms accepted. Needs no permission.
+         */
+        get: operations["adminGetAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the account activity
+         * @description Needs the permission `audit:read`. The account activity log, newest first, as Settings, Activity shows it. Each event names who did it: for an admin key, `actorKey` carries its kind, name and prefix. It lists changes only: every call made with an admin key, reads included, is recorded separately and kept for 90 days, and the owner or an admin sees it in Settings, Admin API, the key, See this key's calls (time, method and path, the client the call named or the whole account, the status code and the shortened network prefix of the caller). Invalid filters answer 400 INVALID_FILTER.
+         */
+        get: operations["adminListActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List clients
+         * @description Needs the permission `clients:read`. Lists the account's clients. A personal account has one.
+         */
+        get: operations["adminListClients"];
+        put?: never;
+        /**
+         * Create a client
+         * @description Needs the permission `clients:write`. Creates a client. Idempotent by `externalId`: a repeat with the same id answers 200 with the client and `created: false`, whatever the client's status (check `status`; call reactivate for an archived one). A name already used by an active client that has no `externalId` answers 409 CLIENT_NAME_TAKEN with `clientId`. Agency accounts only (403 AGENCY_ONLY). Past the clients the plan includes and the seats already paid on the subscription, 402 `client_seat_required`: this call never charges, so a person adds the client in the dashboard. Over the plan's clients, 403 `clients_limit_reached`. Limited to 60 per hour per key and 100 per 24 hours per account (429 CLIENT_DAILY_LIMIT, which carries `retryAfterSeconds` and a `Retry-After` header).
+         */
+        post: operations["adminCreateClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health of every client
+         * @description Needs the permission `clients:read`. The health table of every active client, as the dashboard's Clients page shows it, with today's figures counted for the local day that `tzOffsetMinutes` gives. Reads only ZapClaw's own data: no call to Meta. The answer is kept for a short time; `fresh=1` skips that copy.
+         */
+        get: operations["adminClientsHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a client
+         * @description Needs the permission `clients:read`. A client with its number, key and webhook counts.
+         */
+        get: operations["adminGetClient"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename a client
+         * @description Needs the permission `clients:write`. Changes the name and the `externalId`. 409 CLIENT_NAME_TAKEN when another active client has the name, with the `clientId` that holds it; 409 EXTERNAL_ID_TAKEN, with `field: "externalId"`, when another client of the account already has that id. A suspended or archived client answers 403 CLIENT_SUSPENDED or CLIENT_ARCHIVED.
+         */
+        patch: operations["adminUpdateClient"];
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a client
+         * @description Needs the permission `clients:write`. Archives the client: its open connect links are revoked and its keys stop. `confirm` must be the client's name (400 CONFIRM_REQUIRED, CONFIRM_MISMATCH). The account's only active client cannot be archived: 409 CLIENT_LAST_ACTIVE.
+         */
+        post: operations["adminArchiveClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate a client
+         * @description Needs the permission `clients:write`. Reactivates an archived client. Works on an archived client. 402 `client_seat_required` when no paid seat is free (this call never charges; a person adds the client in the dashboard), 403 `clients_limit_reached` over the plan's clients, 409 CLIENT_SUSPENDED.
+         */
+        post: operations["adminReactivateClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/removal-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What archiving a client takes
+         * @description Needs the permission `clients:read`. The accounts, API keys and webhooks archiving the client would take.
+         */
+        get: operations["adminClientRemovalPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a client's numbers
+         * @description Needs the permission `numbers:read`. The client's numbers with health, limits and the WABA ID.
+         */
+        get: operations["adminListNumbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/numbers/{numberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a number
+         * @description Needs the permission `numbers:read`. 404 NUMBER_NOT_FOUND for a number of another client or account.
+         */
+        get: operations["adminGetNumber"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a disconnected number's history
+         * @description Needs the permission `numbers:write`. Deletes the history of a disconnected number. 409 NUMBER_CONNECTED while it is connected. `confirm` must be the display number, sent in the body.
+         */
+        delete: operations["adminDeleteNumber"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a number
+         * @description Needs the permission `numbers:write`. Sets the number's label: up to 120 characters, or `null` to clear it. Without `label` the answer is 400 INVALID_REQUEST.
+         */
+        patch: operations["adminUpdateNumber"];
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/numbers/{numberId}/health-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Meta for the number's health now
+         * @description Needs the permission `numbers:write`. Reads the number's health from Meta now and answers the number. Limited to 10 per 15 minutes per number (429 with `Retry-After`). Refusals: 409 NUMBER_RECONNECT_REQUIRED when the number cannot be read until its connection to ZapClaw is renewed; 429 with `retryAfterSeconds` when it was read from Meta a few minutes ago (this one carries `error` and no `code`); 502 META_ERROR when Meta did not answer.
+         */
+        post: operations["adminNumberHealthCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/numbers/{numberId}/problems/{code}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a Meta problem solved
+         * @description Needs the permission `numbers:write`. Marks an open account problem of the number solved.
+         */
+        post: operations["adminResolveNumberProblem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/numbers/{numberId}/disconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disconnect a number
+         * @description Needs the permission `numbers:write`. `confirm` must be the number's display number, or its Phone Number ID when it shows none (400 CONFIRM_REQUIRED, CONFIRM_MISMATCH). Disconnecting a number that is disconnected already answers 200 with it and changes nothing. A number that is neither connected nor disconnected answers 409 NUMBER_NOT_CONNECTED.
+         */
+        post: operations["adminDisconnectNumber"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/numbers/{numberId}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a number to another client
+         * @description Needs the permission `numbers:write`. Moves the number to another client of the same account. 404 for a number or client of another account.
+         */
+        post: operations["adminMoveNumber"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/numbers/{numberId}/chatwoot-inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The request that creates the Chatwoot inbox
+         * @description Needs `numbers:read` and `webhooks:secret`. Returns the Chatwoot request that creates this number's inbox, with every field filled in but `api_key`, left as <ZAPCLAW_API_KEY>: put the client key there. The body carries the webhook signing secret, hence the second permission. Your system posts it to its own Chatwoot with its own token; ZapClaw never asks for that token. 409 CHATWOOT_NOT_CONFIGURED when the client has no Chatwoot webhook.
+         */
+        get: operations["adminChatwootInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/numbers/{numberId}/chatwoot-contacts.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The contacts CSV for Chatwoot
+         * @description Needs the permission `messages:read`. The CSV of the number's contacts that the Chatwoot import uses. Keeps the limiter of the dashboard route.
+         */
+        get: operations["adminChatwootContactsCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/link-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the agency appears on connect links
+         * @description Needs the permission `links:read`. The agency name shown to clients, the registered return address, whether the agency terms are accepted, and whether links are enabled or blocked for the account.
+         */
+        get: operations["adminGetLinkSettings"];
+        /**
+         * Save how the agency appears
+         * @description Needs the permission `links:write`. Saves the agency name and the one registered return address. 409 TERMS_REQUIRED until the owner agrees to the agency terms in the dashboard; 422 NAME_NOT_ALLOWED; 400 RETURN_URL_INVALID (https, no credentials, no fragment, a public host).
+         */
+        put: operations["adminPutLinkSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a client's connect links
+         * @description Needs the permission `links:read`. The client's links.
+         */
+        get: operations["adminListLinks"];
+        put?: never;
+        /**
+         * Create a connect link
+         * @description Needs the permission `links:write`. Creates a link for a number the client will connect. `url` comes once, in this answer: ZapClaw keeps only its hash. Send `Idempotency-Key`; a replay answers without the url and with `secretShown: false`. The creator of the admin key is the link's creator. When `sendEmail` was asked and the invite email was refused for a limit, the link is created all the same and the answer carries `inviteRefused: "INVITE_LIMIT_REACHED"` with `emailed: false`. Errors: 403 CLIENT_LINKS_BLOCKED (ZapClaw blocked connect links for the account), 403 EMAIL_NOT_VERIFIED (the owner's email is not confirmed), 409 SETUP_REQUIRED (the agency name is not set), 409 LINK_LIMIT_REACHED (`limit` names the cap), 409 NUMBER_IN_ANOTHER_CLIENT (`clientId`, `clientName`, `accountId` and `movable`), 409 LINK_EXISTS_FOR_NUMBER, 409 LINK_UNAVAILABLE (the client is archived), 403 `numbers_limit_reached`, 409 RETURN_URL_NOT_REGISTERED, 400 RETURN_URL_INVALID, 503 LINK_SERVICE_PAUSED, and the idempotency codes of the `Idempotency-Key` header.
+         */
+        post: operations["adminCreateLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/links/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a connect link
+         * @description Needs the permission `links:read`. The link. `status` is waiting, opened_on_phone, started, in_progress, needs_help, locked, connected, removed_by_client, revoked or expired; `account` names the number once connected. 404 LINK_NOT_FOUND.
+         */
+        get: operations["adminGetLink"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the number a link takes
+         * @description Needs the permission `links:write`. Changes the expected number of a link that is still open. 409 LINK_NOT_OPEN when it is not, 409 LINK_BUSY while the client is connecting through it right now, 409 LINK_EXISTS_FOR_NUMBER when the client has an open link for that number.
+         */
+        patch: operations["adminUpdateLink"];
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/links/{linkId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A link's history
+         * @description Needs the permission `links:read`. What happened on the link: opened, consented, used, expired, refused.
+         */
+        get: operations["adminListLinkEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/links/{linkId}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extend a link
+         * @description Needs the permission `links:write`. Extends the link's expiry. 409 LINK_NOT_EXTENDABLE when it can no longer be extended: create a new one.
+         */
+        post: operations["adminExtendLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/links/{linkId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a link
+         * @description Needs the permission `links:write`. Cancels the link; its URL stops working. Cancelling a link that is cancelled already answers 200 with it. 409 LINK_NOT_OPEN for a link that was used, expired or locked.
+         */
+        post: operations["adminRevokeLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/links/{linkId}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace a link
+         * @description Needs the permission `links:write`. Cancels the link and creates a new one for the same number. The new `url` comes once; send `Idempotency-Key`, a replay answers without it and with `secretShown: false`. 409 LINK_NOT_REPLACEABLE for a link that was used already; the other refusals are those of creating a link.
+         */
+        post: operations["adminReplaceLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a client's API keys
+         * @description Needs the permission `keys:read`. The client's `zc_live_` keys. Never the key text.
+         */
+        get: operations["adminListClientKeys"];
+        put?: never;
+        /**
+         * Create a client API key
+         * @description Needs the permission `keys:write`. Creates a `zc_live_` key for the client. `key` comes once. Send `Idempotency-Key`; a replay answers without the key and with `secretShown: false`. 403 `api_keys_limit_reached` when the plan's key allowance is reached; 429 after 60 per hour per key. The `Idempotency-Key` refusals are 400 IDEMPOTENCY_KEY_INVALID, 409 IDEMPOTENCY_IN_PROGRESS, 422 IDEMPOTENCY_KEY_REUSED and 503 IDEMPOTENCY_UNAVAILABLE.
+         */
+        post: operations["adminCreateClientKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/keys/{keyId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a client API key
+         * @description Needs the permission `keys:write`. 404 KEY_NOT_FOUND for an unknown key and for the id of an admin key, which this route never finds.
+         */
+        post: operations["adminRevokeClientKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a client's webhooks
+         * @description Needs the permission `webhooks:read`. The two destinations without their secret, each with `secretPreview`.
+         */
+        get: operations["adminListWebhooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/webhooks/{mode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a webhook
+         * @description Needs the permission `webhooks:write`. Creates or updates the destination. The URL is checked on save and on every delivery: https, public host. When this call creates it, `secret` comes in the answer, only if the key holds `webhooks:secret`.
+         */
+        put: operations["adminPutWebhook"];
+        post?: never;
+        /**
+         * Delete a webhook
+         * @description Needs the permission `webhooks:write`. Deletes the destination.
+         */
+        delete: operations["adminDeleteWebhook"];
+        options?: never;
+        head?: never;
+        /**
+         * Switch or hold a webhook
+         * @description Needs the permission `webhooks:write`. Turns the destination on or off, and chooses whether off keeps the events (`hold`).
+         */
+        patch: operations["adminPatchWebhook"];
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/webhooks/{mode}/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a webhook's signing secret
+         * @description Needs the permission `webhooks:secret`. The only way to read the secret again. Every read is recorded in the activity log as webhook.secret_read, and the secret is served only once that row is written: if the write fails the answer is 500 and carries no secret. The answer is sent with `Cache-Control: no-store`. Limited to 30 per 15 minutes per key.
+         */
+        get: operations["adminGetWebhookSecret"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/webhooks/{mode}/rotate-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate a webhook's signing secret
+         * @description Needs the permission `webhooks:write`. Signatures use the new secret from this call. `secret` is in the answer only when the key holds `webhooks:secret`.
+         */
+        post: operations["adminRotateWebhookSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/webhooks/{mode}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a signed test
+         * @description Needs the permission `webhooks:write`. Sends a signed test to the destination and answers what came back as `lastTest`, whatever it was: a destination that refused or did not answer is a 200 with `ok: false`. For Chatwoot, `phoneNumberId` (digits only) picks the number's inbox; it answers 404 PHONE_NUMBER_NOT_FOUND when the client has no such live number, and 400 INVALID_REQUEST when it is sent for a native destination. 404 without a code when no webhook is set for the mode.
+         */
+        post: operations["adminTestWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/webhooks/{mode}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a stopped webhook now
+         * @description Needs the permission `webhooks:write`. Tries the destination now, as the dashboard's Try now, and answers the webhook with `result`, what the attempt came to (`ok`, `status`, `body`, `failureCode`, `failureRawCode`). `result` is null when the destination was not stopped, so nothing was tried. 409 WEBHOOK_INACTIVE when you switched delivery off, 409 WEBHOOK_ON_HOLD when you paused it keeping events (resume it first), 429 RETRY_TOO_SOON when another attempt ran seconds ago.
+         */
+        post: operations["adminRetryWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/webhooks/chatwoot/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a Chatwoot address
+         * @description Needs the permission `webhooks:write`. Checks that the address answers like a Chatwoot. Reads only the origin.
+         */
+        post: operations["adminCheckChatwoot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a client's webhook deliveries
+         * @description Needs the permission `webhooks:read`. Takes the filters and answers as `GET /api/v1/webhook/deliveries`.
+         */
+        get: operations["adminListDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/deliveries/redeliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend deliveries in bulk
+         * @description Needs the permission `webhooks:write`. Takes the body and answers as `POST /api/v1/webhook/deliveries/redeliver`: 202 with `queued`, `skippedOnHold` and `skippedNotStored`; 400 INVALID_REQUEST without ids or a valid status.
+         */
+        post: operations["adminRedeliverDeliveries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/deliveries/{deliveryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a webhook delivery
+         * @description Needs the permission `webhooks:read`. Answers as `GET /api/v1/webhook/deliveries/{id}`. 404 DELIVERY_NOT_FOUND for a delivery that is not the client's.
+         */
+        get: operations["adminGetDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/deliveries/{deliveryId}/redeliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend one delivery
+         * @description Needs the permission `webhooks:write`. Answers as `POST /api/v1/webhook/deliveries/{id}/redeliver`: 202 with the new `deliveryId`. 409 WEBHOOK_ON_HOLD, 409 ACCOUNT_EVENT_NOT_FOR_CHATWOOT, 409 CONTENT_NOT_STORED; 409 without a code when the webhook is switched off. 404 DELIVERY_NOT_FOUND for a delivery that is not the client's.
+         */
+        post: operations["adminRedeliverDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/templates/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync a client's templates
+         * @description Needs the permission `templates:write`. Syncs the client's templates with Meta. A template whose name is longer than 255 characters cannot be stored: it is left out and the rest are synced, and the answer carries `skipped`, how many were left out. `skipped` is absent when none was.
+         */
+        post: operations["adminSyncTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A client's statistics
+         * @description Needs the permission `usage:read`. The client's message statistics for a period.
+         */
+        get: operations["adminClientStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/api-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A client's API call log
+         * @description Needs the permission `usage:read`. The calls made with the client's keys and with an admin key naming the client.
+         */
+        get: operations["adminClientApiRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/usage/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage per client
+         * @description Needs the permission `usage:read`. Messages used per client in the current period.
+         */
+        get: operations["adminUsageClients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/usage/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage limits of the clients
+         * @description Needs the permission `usage:read`. Agency accounts only. Every active and suspended client's messages in the open cycle and its limit, as the Clients page of the dashboard shows them. `limit` is null for a client without one. While the limits are switched off for the platform the answer is `enabled: false` with no clients.
+         */
+        get: operations["adminUsageLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/clients/{clientId}/usage-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A client's usage limit
+         * @description Needs the permission `usage:read`. Agency accounts only. The client's limit, its alerts and addresses, its usage in the open cycle and the alerts sent in it. `limit` and `status` are null for a client without a limit. Works on a client of any status. 404 with `error: "Route not found"` while the limits are switched off for the platform.
+         */
+        get: operations["adminGetClientUsageLimit"];
+        /**
+         * Save a client's usage limit
+         * @description Needs the permission `clients:write`. Agency accounts only. Saves the whole setting at once and answers with the body of the GET. 403 CLIENT_ARCHIVED for an archived client (a suspended one can be edited). 400 with LIMIT_INVALID (not a whole number from 1 to 10000000), ALERTS_INVALID (more than 5, a percent that is not a whole number from 1 to 500, or an alert for nobody), ALERT_PERCENT_DUPLICATE, LANGUAGE_INVALID, RECIPIENT_INVALID (`field` is the address), RECIPIENTS_TOO_MANY (more than 5), CLIENT_ALERT_WITHOUT_RECIPIENT (a client alert with no address that can receive it), or INVALID_REQUEST with `field` `blocksSends` or `recipients`. A refusal that names no field gets the field of its rule. Written to the activity log under the key's name. 404 with `error: "Route not found"` while the limits are switched off for the platform.
+         */
+        put: operations["adminPutClientUsageLimit"];
+        post?: never;
+        /**
+         * Remove a client's usage limit
+         * @description Needs the permission `clients:write`. Agency accounts only. Removes the limit, its alerts and the client's addresses; the alerts already sent stay on record. 204 also when the client had no limit, and on a client of any status. Written to the activity log under the key's name. 404 with `error: "Route not found"` while the limits are switched off for the platform.
+         */
+        delete: operations["adminDeleteClientUsageLimit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The plan
+         * @description Needs the permission `billing:read`. The account's plan and billing state. Billing is read only: changing the plan, buying credit and every payment stay in the dashboard, and no admin key gets a Stripe link.
+         */
+        get: operations["adminGetBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The plans
+         * @description Needs the permission `billing:read`. The plans the account can choose from.
+         */
+        get: operations["adminListPlans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/plans/{planId}/preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What changing to a plan would do
+         * @description Needs the permission `billing:read`. Reads only: changing the plan stays in the dashboard.
+         */
+        get: operations["adminPlanPreflight"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invoices
+         * @description Needs the permission `billing:read`. The account's invoices and service invoices.
+         */
+        get: operations["adminListInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The prepaid ledger
+         * @description Needs the permission `billing:read`. The prepaid credit balance and its ledger.
+         */
+        get: operations["adminGetCredit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/event-endpoint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The account events webhook
+         * @description Needs the permission `webhooks:read`. One endpoint per account, https only, signed with its own secret. `endpoint` is null before one is saved. The events are listed in AccountEvent. `enabled` is false while the Admin API is switched off for the platform, and nothing is sent then.
+         */
+        get: operations["adminGetEventEndpoint"];
+        /**
+         * Save the account events webhook
+         * @description Needs the permission `webhooks:write`. Creates or updates the endpoint. `secret` is in the answer when this call creates it, only if the key holds `webhooks:secret`. 400 INVALID_REQUEST with `field` `url` (not an https address, or a user name or password in it, or not a public host), `events` (empty, or a name that is not an account event) or `isActive`. A new address, or switching the endpoint on again, lifts a pause.
+         */
+        put: operations["adminPutEventEndpoint"];
+        post?: never;
+        /**
+         * Delete the account events webhook
+         * @description Needs the permission `webhooks:write`. Deletes the endpoint.
+         */
+        delete: operations["adminDeleteEventEndpoint"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/event-endpoint/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the account events secret
+         * @description Needs the permission `webhooks:secret`. Audited as webhook.secret_read, and served only once that row is written (500 and no secret when the write fails); sent with `Cache-Control: no-store`. 404 EVENT_ENDPOINT_NOT_FOUND before an endpoint is saved. 409 SECRET_UNREADABLE when the stored secret cannot be opened: rotate it.
+         */
+        get: operations["adminGetEventEndpointSecret"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/event-endpoint/rotate-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate the account events secret
+         * @description Needs the permission `webhooks:write`. Rotates the secret: the old one stops signing at once. `secret` is in the answer only if the key holds `webhooks:secret`. 404 EVENT_ENDPOINT_NOT_FOUND before an endpoint is saved.
+         */
+        post: operations["adminRotateEventEndpointSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/event-endpoint/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a test event
+         * @description Needs the permission `webhooks:write`. Sends a signed test event, at once, with one attempt and no retry, and answers the delivery. The event is named `test`, is not one of the ten account events, needs no subscription, and its `data` is `{ "message": "This is a test event from ZapClaw." }`. A failed test is a 200 with the delivery's `status` failed. 404 EVENT_ENDPOINT_NOT_FOUND before an endpoint is saved.
+         */
+        post: operations["adminTestEventEndpoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/event-deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List account event deliveries
+         * @description Needs the permission `webhooks:read`. Every attempt is logged and kept 30 days.
+         */
+        get: operations["adminListEventDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/event-deliveries/{deliveryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an account event delivery
+         * @description Needs the permission `webhooks:read`. One delivery. 404 EVENT_DELIVERY_NOT_FOUND for an id that is not one of this account's.
+         */
+        get: operations["adminGetEventDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/event-deliveries/{deliveryId}/redeliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend an account event
+         * @description Needs the permission `webhooks:write`. Sends the event again, with the same body and id, one attempt, answered at once. It works on a paused or switched off endpoint. A successful resend records success; a failed one never downgrades a delivery that is already success nor cancels the retries of one that is retrying, and the answer is then the delivery as stored. A resend that races a scheduled retry can reach the endpoint twice with the same id: deduplicate on it. 404 EVENT_DELIVERY_NOT_FOUND for an id that is not one of this account's.
+         */
+        post: operations["adminRedeliverEventDelivery"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1101,7 +2369,7 @@ export interface components {
             qualityRating?: string;
             /** @example active */
             status?: string;
-            /** @description The number's open account problems, oldest first, and an empty array when it has none. A problem is a Meta refusal that only the number's owner can fix at Meta, learned from the sends Meta refused with one of seven codes, at once or later in a failed message.status, from the API, the dashboard or the Chatwoot compatible routes. It is kept per kind of message, and per country for COUNTRY_RESTRICTED. It closes only on evidence: a message of the same kind, created after the last refusal, that Meta reports delivered or read (to that country for COUNTRY_RESTRICTED), or, for ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only, a health read whose overall status is AVAILABLE. A 201 never closes one. The organization's owner is emailed once per problem, until it closes and opens again. An empty array does not mean Meta will accept the next send. See https://zapclaw.app/docs.html#account-problems. */
+            /** @description The number's open account problems, oldest first, and an empty array when it has none. A problem is a Meta refusal that only the number's owner can fix at Meta, learned from the sends Meta refused with one of eight codes, at once or later in a failed message.status (SEND_PERMISSION_DENIED only at once, since a status carries no subcode, or from Meta refusing the Coexistence sync of a connect with code 10), from the API, the dashboard or the Chatwoot compatible routes. It is kept per kind of message, and per country for COUNTRY_RESTRICTED. It closes only on evidence: a message of the same kind, created after the last refusal, that Meta reports delivered or read (to that country for COUNTRY_RESTRICTED), or, for ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only, a health read whose overall status is AVAILABLE. A 201 never closes one. The organization's owner is emailed once per problem, until it closes and opens again. An empty array does not mean Meta will accept the next send. See https://zapclaw.app/docs.html#account-problems. */
             accountProblems?: components["schemas"]["AccountProblem"][];
             /** @description Meta's last health status read of the number, null until a read succeeds. ZapClaw reads it every 12 hours, and soon after a new account problem, at most once an hour per number; a read that fails leaves the last one in place. See https://zapclaw.app/docs.html#number-health. */
             health?: components["schemas"]["NumberHealth"] | null;
@@ -1122,6 +2390,8 @@ export interface components {
             canSend?: boolean;
             /** @description A code of errors.json when canSend is false (for example NUMBER_RESTRICTED), else null. */
             cannotSendReason?: string | null;
+            /** @description The ID of the WhatsApp Business Account the number belongs to. It is the business_account_id of a Chatwoot inbox. Added after the fields above; nothing was renamed or removed. See https://zapclaw.app/docs.html#list-numbers. */
+            wabaId?: string;
         };
         /** @description A reason Meta gave for refusing the number's messages that only its owner can fix at Meta. */
         AccountProblem: {
@@ -1131,7 +2401,7 @@ export interface components {
              */
             metaCode?: number;
             /**
-             * @description The ZapClaw code of the refusal, the one Error.code, a stored message's errorCode and the status webhook's error_code give it: BUSINESS_PAYMENT_ISSUE (131042), ACCOUNT_LOCKED (131031), POLICY_BLOCKED (368), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_CLASSIFICATION_LIMITED (131064), NUMBER_QUALITY_LIMITED (131048) or COUNTRY_RESTRICTED (130497). Treat a code you do not know by its `severity` and `helpUrl`.
+             * @description The ZapClaw code of the refusal, the one Error.code, a stored message's errorCode and the status webhook's error_code give it: BUSINESS_PAYMENT_ISSUE (131042), ACCOUNT_LOCKED (131031), POLICY_BLOCKED (368), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_CLASSIFICATION_LIMITED (131064), NUMBER_QUALITY_LIMITED (131048), COUNTRY_RESTRICTED (130497) or SEND_PERMISSION_DENIED (10), which is code 10 with subcode 2593184 on a send, or code 10 on the Coexistence sync of a connect. Treat a code you do not know by its `severity` and `helpUrl`.
              * @example BUSINESS_PAYMENT_ISSUE
              */
             code?: string;
@@ -1177,7 +2447,7 @@ export interface components {
         /** @description Meta's health status of a number, as ZapClaw last read it: whether Meta lets it send, for the number, its WhatsApp Business Account, the business that owns it and the app. It does not show the payment method: a number can read AVAILABLE while Meta refuses its templates for a payment problem, which only failed sends report (BUSINESS_PAYMENT_ISSUE). */
         NumberHealth: {
             /**
-             * @description Meta's overall status. AVAILABLE: Meta lets the number send. LIMITED: it can send, with the limits Meta explains in `additionalInfo`. BLOCKED: Meta refuses its messages, for the `errors` it gives.
+             * @description Meta's overall status. AVAILABLE: Meta lets the number send. LIMITED: it can send, with the limits Meta explains in `additionalInfo`. BLOCKED: Meta refuses its messages, for the `errors` it gives. LIMITED is not a failure: Meta also reads LIMITED while the business's messaging limit is not raised yet. See `messagingLimit`.
              * @example LIMITED
              * @enum {string}
              */
@@ -1189,6 +2459,11 @@ export interface components {
             checkedAt?: string;
             /** @description The parts Meta reports on, each with its own status. */
             entities?: components["schemas"]["NumberHealthEntity"][];
+            /**
+             * @description How many unique WhatsApp users the business can reach with templates outside a customer service window in a moving 24 hours (Meta's `whatsapp_business_manager_messaging_limit`, for example 250 for TIER_250 and 2000 for TIER_2K). Replies inside the window are not counted. `null` when the limit is unlimited or Meta gave none.
+             * @example 250
+             */
+            messagingLimit?: number | null;
         };
         NumberHealthEntity: {
             /**
@@ -1306,11 +2581,11 @@ export interface components {
          *       "included": 60000,
          *       "state": "ok",
          *       "enforcementEnabled": true,
-         *       "forwardingHold": {
-         *         "status": "none",
-         *         "startsAt": null,
-         *         "windowEnd": null,
-         *         "heldDeliveries": 0
+         *       "balancePause": {
+         *         "active": false,
+         *         "cause": null,
+         *         "since": null,
+         *         "heldMessages": 0
          *       },
          *       "client": {
          *         "id": "6b0f4c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b",
@@ -1318,6 +2593,14 @@ export interface components {
          *           "inbound": 4120,
          *           "outbound": 2015,
          *           "total": 6135
+         *         },
+         *         "limit": {
+         *           "monthlyLimit": 20000,
+         *           "blocksSends": true,
+         *           "used": 6135,
+         *           "remaining": 13865,
+         *           "blocked": false,
+         *           "resetsAt": "2026-11-05T12:00:00.000Z"
          *         }
          *       }
          *     }
@@ -1355,13 +2638,22 @@ export interface components {
              *     `enforcementEnabled` is false.
              *
              *     - `ok`: under the included messages.
-             *     - `overage`: over them on a paid plan; the excess is billed from
-             *       the prepaid balance and sending goes on.
-             *     - `blocked`: over them on a plan that does not bill overage (the
-             *       free plan); sends answer 402 `message_quota_exceeded`.
-             *     - `blocked_balance`: over them on a paid plan whose prepaid balance
-             *       is used up; sends answer 402 `credit_balance_depleted` until
-             *       credit is added.
+             *     - `overage`: at or over them on a paid plan with prepaid credit
+             *       left; the excess is paid from that credit, and sending and
+             *       receiving go on.
+             *     - `blocked`: at or over them on a plan that sells no extra
+             *       messages (the free plan); sends answer 402
+             *       `message_quota_exceeded` and what the numbers receive is held,
+             *       until the account subscribes or the next period begins.
+             *       `balancePause` says so, with `cause` `plan_limit`.
+             *     - `blocked_balance`: at or over them on a paid plan whose prepaid
+             *       credit is used up; sends answer 402 `credit_balance_depleted`
+             *       and what the numbers receive is held, until credit is added or
+             *       the next period begins. `balancePause` says so, with `cause`
+             *       `no_credit`. On an account whose paid subscription ended during
+             *       the period, the same state comes with `cause` `plan_limit`: no
+             *       credit can be added, and the pause ends when the account
+             *       subscribes or the next period begins.
              *     - `unmetered`: the plan has no message limit, and `included` is
              *       null. Only an older or special plan has none.
              * @enum {string}
@@ -1369,28 +2661,46 @@ export interface components {
             state: "ok" | "overage" | "blocked" | "blocked_balance" | "unmetered";
             /** @description Whether sends over the limit are refused right now. While false nothing is refused, whatever `state` says. */
             enforcementEnabled: boolean;
-            /** @description The free plan hold of this period. Always `none` on a paid plan. */
-            forwardingHold: {
+            /** @description Whether the account is paused at its allowance (it used the messages its plan includes and has nothing to pay for more), why, since when, and how many messages of the key's client wait in the queue. The pause is the state of the whole account. Always present. */
+            balancePause: {
+                /** @description `true` while the account is paused: its sends answer 402 and what its numbers receive is held. */
+                active: boolean;
                 /**
-                 * @description `none`: nothing is held. `upcoming`: the allowance is used up and holding starts at `startsAt`. `active`: since `startsAt`, new received messages are kept but not sent to the webhook, until the account subscribes or the period ends. A held message is kept only as long as the organization's message retention keeps it.
-                 * @enum {string}
+                 * @description Why the account is paused. `no_credit`: a plan that bills extra messages from prepaid credit is at or over its allowance and the credit is used up. `plan_limit`: the allowance of the period is used up and the plan sells no extra messages: the free plan at its 500 messages a month, or an account whose paid subscription ended during the period, which keeps that period's allowance until the next one; such an account's sends answer 402 `credit_balance_depleted`, so branch on this field, not on the 402 code. Null whenever `active` is false. Treat a value you do not know as a pause too.
+                 * @enum {string|null}
                  */
-                status?: "none" | "upcoming" | "active";
-                /** Format: date-time */
-                startsAt?: string | null;
+                cause: "no_credit" | "plan_limit" | null;
                 /**
                  * Format: date-time
-                 * @description When this period's hold ends, at the end of the billing period.
+                 * @description When the current pause began, or null when `active` is false.
                  */
-                windowEnd?: string | null;
-                /** @description Messages of the API key's client held and waiting, from this period or earlier ones. A message counts once even when the number has two webhook destinations. */
-                heldDeliveries?: number;
+                since: string | null;
+                /** @description Messages of this key's client that wait in the queue, the received ones and the ones typed in the WhatsApp Business app on the phone. On an Agency account a key never sees how many messages another client has waiting. It can stay above 0 after a pause ends, for the messages older than the account's automatic resend, until they are released or discarded in the dashboard. One that is delivered later carries the `held` object of its `message.received` or `message.echo` event. */
+                heldMessages: number;
             };
             /** @description Agency accounts only: the client the API key belongs to and its own share of the pool. Absent on a personal account. */
             client?: {
                 /** Format: uuid */
                 id?: string;
                 messages?: components["schemas"]["MessageCounts"];
+                /** @description The monthly message limit the agency set for this client, with where the client stands against it. `null` when the client has no limit or the account has not turned limits on. */
+                limit?: {
+                    /** @description Messages per cycle the agency allows this client. */
+                    monthlyLimit: number;
+                    /** @description Whether the agency chose to block sends at the limit (`true`) or to keep sending and only be warned (`false`). */
+                    blocksSends: boolean;
+                    /** @description Messages the client counted in the current cycle. */
+                    used: number;
+                    /** @description `monthlyLimit` minus `used`, never below 0. */
+                    remaining: number;
+                    /** @description `true` while sends of this client are refused with 403 `client_message_limit_reached`: the limit is reached and `blocksSends` is `true`. */
+                    blocked: boolean;
+                    /**
+                     * Format: date-time
+                     * @description When the cycle renews and the count starts again.
+                     */
+                    resetsAt: string;
+                } | null;
             };
         };
         /**
@@ -1402,7 +2712,6 @@ export interface components {
          *       "attempt": 3,
          *       "status": "failed",
          *       "isRedelivery": false,
-         *       "heldReason": null,
          *       "contentStored": true,
          *       "createdAt": "2026-10-20T13:02:11.000Z",
          *       "integrationMode": "native"
@@ -1434,19 +2743,13 @@ export interface components {
              *       only if resent).
              *     - `pending`: recorded and not sent yet. Its first attempt is under
              *       way, ZapClaw stopped calling the endpoint after repeated failures,
-             *       the customer paused delivery keeping the events, or it is held by
-             *       the free plan limit (then `heldReason` is `plan_limit`).
+             *       or the customer paused delivery keeping the events.
              * @enum {string}
              */
             status?: "pending" | "success" | "failed" | "retrying";
             /** @description True for a resend, which carries X-ZapClaw-Redelivery. */
             isRedelivery?: boolean;
-            /**
-             * @description plan_limit while held by the free plan limit, null otherwise.
-             * @enum {string|null}
-             */
-            heldReason?: "plan_limit" | null;
-            /** @description False once the delivery no longer holds its payload. Under a message retention of 0 (no content kept), a delivered event has its payload and your endpoint's answer cleared as soon as it is delivered, or when the owner applies 0 to what is already stored. Such a delivery cannot be resent. True for every other delivery, one held by the free plan limit included. */
+            /** @description False once the delivery no longer holds its payload. Under a message retention of 0 (no content kept), a delivered event has its payload and your endpoint's answer cleared as soon as it is delivered, or when the owner applies 0 to what is already stored. Such a delivery cannot be resent. True for every other delivery. */
             contentStored?: boolean;
             /**
              * Format: date-time
@@ -1464,15 +2767,16 @@ export interface components {
          * @example {
          *       "id": "3f6c1a52-8d4e-4b1a-9c2f-0e7d5a6b4c3d",
          *       "eventType": "message.received",
-         *       "responseStatus": 502,
+         *       "responseStatus": null,
          *       "attempt": 3,
          *       "status": "failed",
          *       "isRedelivery": false,
-         *       "heldReason": null,
          *       "contentStored": true,
          *       "createdAt": "2026-10-20T13:02:11.000Z",
          *       "integrationMode": "native",
-         *       "reason": "http_5xx"
+         *       "reason": "no_answer",
+         *       "failureCode": "connect_timeout",
+         *       "failureRawCode": "TIMEOUT"
          *     }
          */
         WebhookDeliveryListItem: components["schemas"]["WebhookDelivery"] & {
@@ -1485,7 +2789,8 @@ export interface components {
              *     - `http_5xx`: your endpoint answered 500 to 599.
              *     - `no_answer`: no HTTP answer came back (a timeout, a name
              *       that does not resolve, a TLS error, a refused connection);
-             *       the detail's responseBody starts with `Request failed:`.
+             *       the detail's responseBody starts with `Request failed:`,
+             *       and `failureCode` says which.
              *     - `refused`: ZapClaw would not call the address (not public,
              *       not https, too many redirects); the detail's responseBody
              *       starts with `Refused:`.
@@ -1501,7 +2806,41 @@ export interface components {
              * @enum {string|null}
              */
             reason?: "http_4xx" | "http_5xx" | "no_answer" | "refused" | "zapclaw" | "discarded" | null;
+            failureCode?: components["schemas"]["WebhookFailureCode"];
+            failureRawCode?: components["schemas"]["WebhookFailureRawCode"];
         };
+        /**
+         * @description Why the last attempt got no HTTP answer, more precisely than `reason`.
+         *     Set when `reason` is `no_answer`, and when it is `refused` for a host
+         *     name that does not resolve; null otherwise, and on deliveries attempted
+         *     before the field existed. Each attempt waits 10 seconds in all.
+         *     - `connect_timeout`: the connection to your server never opened within
+         *       the 10 seconds (nothing answered the connection attempt: usually a
+         *       firewall, or a host or edge network that drops traffic from
+         *       ZapClaw's servers). Your server never saw the request.
+         *     - `tls_timeout`: the connection opened, but the HTTPS handshake did not
+         *       finish within the 10 seconds.
+         *     - `response_timeout`: the request was sent over an open connection and
+         *       your server did not answer, or did not finish answering, within the
+         *       10 seconds.
+         *     - `dns_error`: the host name did not resolve.
+         *     - `connection_refused`: your server refused the connection.
+         *     - `connection_reset`: the connection was reset or closed after it
+         *       opened, before an answer.
+         *     - `tls_error`: a certificate that is expired, self-signed or for
+         *       another name, or a failed handshake.
+         *     - `other`: no answer came back for another cause; `failureRawCode`
+         *       names it.
+         *
+         *     More values may be added: treat one you do not know as `other`.
+         * @enum {string|null}
+         */
+        WebhookFailureCode: "connect_timeout" | "tls_timeout" | "response_timeout" | "dns_error" | "connection_refused" | "connection_reset" | "tls_error" | "other" | null;
+        /**
+         * @description The error code `failureCode` was read from, as the network layer named it (ECONNREFUSED, ENOTFOUND, ECONNRESET, UND_ERR_CONNECT_TIMEOUT, CERT_HAS_EXPIRED), or TIMEOUT when ZapClaw's own 10 second limit ended the attempt. Null when `failureCode` is.
+         * @example UND_ERR_CONNECT_TIMEOUT
+         */
+        WebhookFailureRawCode: string | null;
         WebhookDeliveryPage: {
             deliveries?: components["schemas"]["WebhookDeliveryListItem"][];
             /** @description Deliveries matching every filter given, across every page. */
@@ -1517,7 +2856,6 @@ export interface components {
          *       "attempt": 3,
          *       "status": "failed",
          *       "isRedelivery": false,
-         *       "heldReason": null,
          *       "contentStored": true,
          *       "createdAt": "2026-10-20T13:02:11.000Z",
          *       "payload": {
@@ -1547,7 +2885,14 @@ export interface components {
          *     }
          */
         WebhookDeliveryDetail: components["schemas"]["WebhookDelivery"] & {
-            /** @description The body that was sent: the event for a native webhook, Meta's envelope for a meta.webhook delivery of a Chatwoot destination. Null while the delivery is held by the free plan limit, and when `contentStored` is false: delivered while the organization kept no message content (message retention 0). */
+            /**
+             * @description Why the delivery did not land, as `reason` of WebhookDeliveryListItem says it.
+             * @enum {string|null}
+             */
+            reason?: "http_4xx" | "http_5xx" | "no_answer" | "refused" | "zapclaw" | "discarded" | null;
+            failureCode?: components["schemas"]["WebhookFailureCode"];
+            failureRawCode?: components["schemas"]["WebhookFailureRawCode"];
+            /** @description The body that was sent: the event for a native webhook (a message.received or message.echo that waited carries the optional `held` object), Meta's envelope for a meta.webhook delivery of a Chatwoot destination. Null when `contentStored` is false: delivered while the organization kept no message content (message retention 0). */
             payload?: Record<string, never> | null;
             /** @description What your endpoint answered on the last attempt, cut at 2000 characters. Null when `contentStored` is false: the answer is cleared with the payload. With responseStatus null no HTTP answer came back, and the text is ZapClaw's own, such as `Request failed: ...`, which can quote the address it was posting to. An API key reads this text, whoever wrote it, with every URL in it cut to its scheme and host, or `[url hidden]` when it is not an http, https, ws, wss or ftp address, or does not parse. A URL runs up to whitespace, a double quote or an angle bracket. Where the text repeats a piece of the webhook URL saved now, as it was posted, a key reads `[path hidden]` instead. The path is such a piece at any length, alone or with its query: `Cannot POST /webhook/<id>` reads `Cannot POST [path hidden]`. From 8 characters, so are the rest of the path after any of its slashes, each of its segments, the query without its `?`, each `name=value` pair in it and each value, which is how some tools name a webhook. A piece counts only as a whole word: where it starts or ends with an ASCII letter or digit, or an underscore, the character next to it in the text must be none of those. So a segment of 8 characters or more that is a plain word, such as `webhooks`, reads `[path hidden]` wherever the text uses it on its own. These reach a key as sent: a shorter rest of the path, segment, query, pair or value; a repeat that runs on into an ASCII letter or digit, or an underscore; a repeat your endpoint rewrote (percent-decoded or HTML-escaped, say) or that the 2000 character limit cut short; and the path of a URL saved before. Any whole piece in them that still reads as posted is hidden all the same. The dashboard reads the text whole. */
             responseBody?: string | null;
@@ -1570,6 +2915,30 @@ export interface components {
             status?: "pending" | "success" | "failed" | "retrying";
         };
         /**
+         * @description The 403 body of a send refused because the client reached the monthly message limit its agency set and chose to block sends at it.
+         * @example {
+         *       "error": "This client reached the monthly message limit set by its account. Sending resumes when the cycle renews or when the limit is raised.",
+         *       "code": "client_message_limit_reached",
+         *       "used": 20000,
+         *       "limit": 20000,
+         *       "resetsAt": "2026-12-12T03:00:00.000Z"
+         *     }
+         */
+        ClientMessageLimitReached: {
+            error: string;
+            /** @enum {string} */
+            code: "client_message_limit_reached";
+            /** @description Messages the client counted in the current cycle. */
+            used: number;
+            /** @description The monthly limit the agency set for the client. */
+            limit: number;
+            /**
+             * Format: date-time
+             * @description When the cycle renews and the count starts again.
+             */
+            resetsAt: string;
+        };
+        /**
          * @description Standard error body returned with every non-2xx response. `error` is always present; the other keys appear only when they apply. The `POST /send/*` endpoints, `DELETE /send/templates/{name}`, and the media, profile, block, QR code, automation and analytics endpoints add `code`, `action` and `meta_code` when each applies. The media upload and download keep their own statuses and do not append the action to `error`: the upload answers Meta's own text and status, the download its 410, 429, 502 (with `meta_status`) or 503. The template writes (`POST /send/templates`, `POST /send/templates/{id}`, `POST /send/templates/recreate`) carry `code`, null when there is none, and `action`, without `meta_code`. The keys never change an HTTP status.
          *     For an AI agent key, a refusal of the send guard carries `code` (one of AgentRefusalCode) and the fields of AgentErrorFields that apply.
          * @example {
@@ -1580,7 +2949,7 @@ export interface components {
             /** @description Human-readable error message. When `action` is present, its text is appended here too, except on the media upload and download. */
             error?: string;
             /**
-             * @description A stable string to branch on, present when the failure has one (on the template writes, null when it has none). Upper case, except a few lower case codes kept as they are, among them `message_quota_exceeded` and `credit_balance_depleted` (the two 402 codes of a send), `held_by_plan_limit`, `webhook_on_hold` and `content_not_stored`. Codes derived from Meta refusals, answered 400 with an `action` appended to `error`, except on the media upload and download, which keep their own statuses and text: INVALID_PARAMETER (100), MISSING_PARAMETER (131008), INVALID_PARAMETER_VALUE (131009), MESSAGE_UNDELIVERABLE (131026), MARKETING_HELD_BY_META (131049), CONTACT_OPTED_OUT (131050), UNSUPPORTED_MESSAGE_TYPE (131051), MEDIA_DOWNLOAD_FAILED (131052), MEDIA_UPLOAD_FAILED (131053), TEMPLATE_PARAMETER_COUNT_MISMATCH (132000), TEMPLATE_PARAMETER_FORMAT_MISMATCH (132012), ACCOUNT_LOCKED (131031), BUSINESS_PAYMENT_ISSUE (131042), POLICY_BLOCKED (368), COUNTRY_RESTRICTED (130497), TEMPLATE_CLASSIFICATION_LIMITED (131064), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_PAUSED (132015), TEMPLATE_DISABLED (132016) and TEMPLATE_POLICY_VIOLATION (132007). A Meta 5xx, or an error Meta flags as transient, answers 503 without code or action. NUMBER_QUALITY_LIMITED (131048) has an action too but never comes in an error body: 131048 is one of the throttling codes, so a send Meta refuses with it answers 429 without code or action, and the code and action reach a stored message (`errorCode`, `errorAction`) and a failed message.status webhook (`error_code`, `error_action`). ACCESS_TOKEN_INVALID (190) answers 401 (410 on the media download) with an `action`: Meta no longer accepts the number's access token, so reconnect the number in the dashboard. The full table is at https://zapclaw.app/docs.html#meta-errors.
+             * @description A stable string to branch on, present when the failure has one (on the template writes, null when it has none). Upper case, except a few lower case codes kept as they are, among them `message_quota_exceeded` and `credit_balance_depleted` (the two 402 codes of a send), `client_message_limit_reached` (a 403 of a send), `client_seat_required` (the 402 of a client past the paid seats of an Agency), `webhook_on_hold` and `content_not_stored`. Codes derived from Meta refusals, answered 400 with an `action` appended to `error`, except on the media upload and download, which keep their own statuses and text: INVALID_PARAMETER (100), MISSING_PARAMETER (131008), INVALID_PARAMETER_VALUE (131009), MESSAGE_UNDELIVERABLE (131026), MARKETING_HELD_BY_META (131049), CONTACT_OPTED_OUT (131050), UNSUPPORTED_MESSAGE_TYPE (131051), MEDIA_DOWNLOAD_FAILED (131052), MEDIA_UPLOAD_FAILED (131053), TEMPLATE_PARAMETER_COUNT_MISMATCH (132000), TEMPLATE_PARAMETER_FORMAT_MISMATCH (132012), ACCOUNT_LOCKED (131031), BUSINESS_PAYMENT_ISSUE (131042), POLICY_BLOCKED (368), COUNTRY_RESTRICTED (130497), TEMPLATE_CLASSIFICATION_LIMITED (131064), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_PAUSED (132015), TEMPLATE_DISABLED (132016) and TEMPLATE_POLICY_VIOLATION (132007), and SEND_PERMISSION_DENIED for code 10 with subcode 2593184 only (code 10 alone keeps the plain answer). A Meta 5xx, or an error Meta flags as transient, answers 503 without code or action. NUMBER_QUALITY_LIMITED (131048) has an action too but never comes in an error body: 131048 is one of the throttling codes, so a send Meta refuses with it answers 429 without code or action, and the code and action reach a stored message (`errorCode`, `errorAction`) and a failed message.status webhook (`error_code`, `error_action`). ACCESS_TOKEN_INVALID (190) answers 401 (410 on the media download) with an `action`: Meta no longer accepts the number's access token, so reconnect the number in the dashboard. The full table is at https://zapclaw.app/docs.html#meta-errors.
              * @example MESSAGE_UNDELIVERABLE
              */
             code?: string | null;
@@ -2076,6 +3445,348 @@ export interface components {
             refusal: components["schemas"]["AgentRefusal"] | null;
             agent: components["schemas"]["AgentSendSummary"];
         };
+        AdminKeyInfo: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** @example zc_admin_aB3x */
+            keyPrefix?: string;
+            scopes?: string[];
+            /** Format: date-time */
+            expiresAt?: string | null;
+            allowedIps?: string[] | null;
+            organization?: {
+                /** Format: uuid */
+                id?: string;
+                /** @enum {string} */
+                type?: "agency" | "personal";
+                name?: string;
+            };
+        };
+        AdminClient: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            externalId?: string | null;
+            /** @enum {string} */
+            status?: "active" | "archived" | "suspended";
+            numberCount?: number;
+            /** @description The client's newest connect link; null when it has none, and null while connect links are switched off. */
+            link?: {
+                /** @enum {string} */
+                status?: "waiting" | "opened_on_phone" | "started" | "in_progress" | "needs_help" | "locked" | "connected" | "removed_by_client" | "revoked" | "expired";
+                /** Format: date-time */
+                expiresAt?: string | null;
+            } | null;
+            /** @description Only when one client is read. */
+            keys?: number;
+            /** @description Only when one client is read. */
+            webhooks?: number;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        AdminNumber: {
+            /** Format: uuid */
+            id?: string;
+            phoneNumberId?: string;
+            /** @description The WhatsApp Business Account ID, the business_account_id of a Chatwoot inbox. */
+            wabaId?: string;
+            displayPhoneNumber?: string;
+            displayName?: string;
+            label?: string | null;
+            status?: string;
+            qualityRating?: string;
+            messagingTier?: string | null;
+            messagingLimit?: number | null;
+            coexistence?: boolean;
+            registrationPending?: boolean;
+            /** @description What Meta refuses on the number right now. */
+            restriction?: {
+                /** @description Whether any send is stopped. */
+                active?: boolean;
+                /**
+                 * Format: date-time
+                 * @description The latest end among the partial restrictions that stop a send.
+                 */
+                until?: string | null;
+                /** @description Which sends Meta refuses: free_form, templates, or all for a total block. */
+                blocks?: ("free_form" | "templates" | "all")[];
+            };
+            canSend?: boolean;
+            /**
+             * @description Why canSend is false, with the codes of the send routes: not connected, restricted by Meta, or its registration with Meta is not complete.
+             * @enum {string|null}
+             */
+            cannotSendReason?: "NUMBER_NOT_CONNECTED" | "NUMBER_RESTRICTED" | "NUMBER_NOT_REGISTERED" | null;
+            health?: components["schemas"]["NumberHealth"] | null;
+            accountProblems?: components["schemas"]["AccountProblem"][];
+            /** Format: date-time */
+            connectedAt?: string;
+        };
+        AdminLink: {
+            /** Format: uuid */
+            id?: string;
+            /** @description The first 8 characters of the id, uppercase. */
+            reference?: string;
+            /** @enum {string} */
+            language?: "en" | "pt" | "es";
+            agencyDisplayName?: string | null;
+            extendable?: boolean;
+            /** @description True while the link is open for a number the client already has connected. */
+            isReconnect?: boolean;
+            inviteEmail?: string | null;
+            /** Format: date-time */
+            inviteSentAt?: string | null;
+            /** Format: date-time */
+            phoneOpenedAt?: string | null;
+            /** Format: date-time */
+            consentedAt?: string | null;
+            /** @description The last problem the client hit on the page. */
+            lastIssue?: {
+                code?: string;
+                /** Format: date-time */
+                at?: string;
+            } | null;
+            /** Format: date-time */
+            revokedAt?: string | null;
+            revokeReason?: string | null;
+            /** Format: date-time */
+            lockedAt?: string | null;
+            /** Format: date-time */
+            clientRemovedAt?: string | null;
+            /**
+             * @description Where the link stands. waiting: not opened. opened_on_phone: the client opened it on a phone. started: the client agreed on the page. in_progress: the client is connecting right now. needs_help: the client hit a problem, see lastIssue. locked: too many failed tries. connected: the number is connected. removed_by_client: the client removed the access afterwards. revoked: you or ZapClaw cancelled it. expired.
+             * @enum {string}
+             */
+            status?: "waiting" | "opened_on_phone" | "started" | "in_progress" | "needs_help" | "locked" | "connected" | "removed_by_client" | "revoked" | "expired";
+            expectedNumber?: {
+                callingCode?: string;
+                nationalNumber?: string;
+                /** @description The last digits of the number. */
+                ending?: string;
+            } | null;
+            clientDisplayName?: string;
+            returnUrl?: string | null;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** @description The number connected, once the link is connected. */
+            account?: {
+                /** Format: uuid */
+                id?: string;
+                displayPhoneNumber?: string | null;
+                /** Format: date-time */
+                connectedAt?: string | null;
+            } | null;
+            metaBusinessId?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        AdminLinkSettings: {
+            agencyDisplayName?: string | null;
+            returnUrl?: string | null;
+            termsAccepted?: boolean;
+            enabled?: boolean;
+            blocked?: boolean;
+        };
+        AdminClientKey: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            keyPrefix?: string;
+            kind?: string;
+            isActive?: boolean;
+            /** Format: date-time */
+            lastUsedAt?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** @description The person or admin key that created it. */
+            createdBy?: Record<string, never> | null;
+        };
+        AdminWebhook: {
+            /** @enum {string} */
+            mode?: "native" | "chatwoot";
+            url?: string;
+            events?: string[];
+            isActive?: boolean;
+            /**
+             * @description whsec_ and 4 characters. The secret itself is never in a read.
+             * @example whsec_a1b2
+             */
+            secretPreview?: string;
+        };
+        AdminUsageLimits: {
+            enabled?: boolean;
+            period?: {
+                /** Format: date-time */
+                start?: string;
+                /** Format: date-time */
+                end?: string;
+            } | null;
+            clients?: {
+                /** Format: uuid */
+                tenantId?: string;
+                messagesTotal?: number;
+                limit?: {
+                    monthlyLimit?: number;
+                    blocksSends?: boolean;
+                    percent?: number;
+                    blocked?: boolean;
+                    alertCount?: number;
+                    recipientCount?: number;
+                } | null;
+            }[];
+        };
+        AdminUsageLimitInput: {
+            monthlyLimit: number;
+            blocksSends: boolean;
+            alerts: {
+                percent: number;
+                agency: boolean;
+                client: boolean;
+            }[];
+            /** @enum {string} */
+            clientLanguage: "en" | "pt" | "es";
+            recipients: string[];
+        };
+        AdminClientUsageLimit: {
+            client?: {
+                /** Format: uuid */
+                id?: string;
+                name?: string;
+                status?: string;
+            };
+            agencyName?: string | null;
+            period?: {
+                /** Format: date-time */
+                start?: string;
+                /** Format: date-time */
+                end?: string;
+            };
+            usage?: {
+                messagesInbound?: number;
+                messagesOutbound?: number;
+                messagesTotal?: number;
+            };
+            limit?: {
+                monthlyLimit?: number;
+                blocksSends?: boolean;
+                alerts?: {
+                    percent?: number;
+                    agency?: boolean;
+                    client?: boolean;
+                }[];
+                clientLanguage?: string;
+                /** Format: date-time */
+                updatedAt?: string | null;
+                updatedBy?: string | null;
+            } | null;
+            status?: {
+                percent?: number;
+                blocked?: boolean;
+                projection?: Record<string, never> | null;
+            } | null;
+            recipients?: {
+                /** Format: uuid */
+                id?: string;
+                email?: string;
+                /** @enum {string} */
+                state?: "active" | "unsubscribed" | "inactive";
+                /** Format: date-time */
+                lastSentAt?: string | null;
+            }[];
+            alertsThisCycle?: {
+                percent?: number;
+                limitValue?: number;
+                /** Format: date-time */
+                reachedAt?: string;
+                agencyEmails?: number;
+                clientEmails?: number;
+                outcome?: string | null;
+            }[];
+        };
+        AdminEventEndpoint: {
+            /** Format: uuid */
+            id?: string;
+            url?: string;
+            events?: string[];
+            isActive?: boolean;
+            secretPreview?: string;
+            consecutiveFailures?: number;
+            /** Format: date-time */
+            deliveryPausedSince?: string | null;
+            /** Format: date-time */
+            lastSuccessAt?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        AdminEventDelivery: {
+            /** Format: uuid */
+            id?: string;
+            /** @description One of the ten account events, or test. */
+            eventType?: string;
+            /** @enum {string} */
+            status?: "pending" | "retrying" | "success" | "failed";
+            attempt?: number;
+            /** @description The HTTP status your endpoint answered; null when it never answered. */
+            responseStatus?: number | null;
+            /**
+             * @description Why there was no answer. timeout: nothing answered in 10 seconds. blocked_url: the address is no longer a public https address. unreachable: refused, reset, a TLS failure or a host that does not resolve. endpoint_paused: the endpoint is paused after repeated failures, so the event was not sent. endpoint_inactive: the endpoint was switched off. secret_unreadable: the signing secret could not be opened. An HTTP answer has none; responseStatus says it.
+             * @enum {string|null}
+             */
+            failureCode?: "timeout" | "blocked_url" | "unreachable" | "endpoint_paused" | "endpoint_inactive" | "secret_unreadable" | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            deliveredAt?: string | null;
+        };
+        AdminActivityEvent: {
+            /** Format: uuid */
+            id?: string;
+            action?: string;
+            actorType?: string;
+            actorKey?: {
+                kind?: string;
+                name?: string;
+                keyPrefix?: string;
+            } | null;
+            targetType?: string | null;
+            targetId?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        /** @description The body of a request to the account events webhook. It carries an X-ZapClaw-Signature header, sha256= and the HMAC-SHA256 of the raw body keyed with the endpoint's own secret. Answer any 2xx; a failure, a timeout of 10 seconds or an unreachable address is retried 0, 30 and 120 seconds after the failure. */
+        AccountEvent: {
+            /** @enum {string} */
+            event: "client_link.used" | "client_link.expired" | "client_link.issue" | "number.connected" | "number.disconnected" | "number.restricted" | "number.unrestricted" | "client.suspended" | "admin_key.created" | "admin_key.revoked";
+            /**
+             * Format: uuid
+             * @description The delivery id, also the id to deduplicate on: a retry or a resend carries the same one.
+             */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            organizationId: string;
+            /** @description client_link.used: clientId, clientExternalId, linkId, reference and number { id, phoneNumberId, wabaId, displayPhoneNumber }. client_link.expired: clientId, linkId, reference. client_link.issue: clientId, linkId, code. number.connected: clientId, number. number.disconnected: clientId, number, reason (user, client_removal, ops or partner_removed). number.restricted and number.unrestricted: clientId, number, restriction { scope, types }, where scope is capability (types lists what Meta took away, empty on number.unrestricted) or account (the whole account; types holds the one reason, empty on number.unrestricted). client.suspended: clientId. test: message, sent by the test route only. admin_key.created and admin_key.revoked: keyPrefix, name. */
+            data: Record<string, never>;
+        };
+        /**
+         * @description The codes of the admin key and the admin routes. Every one is upper case. A few plan caps keep their lower case code (clients_limit_reached, numbers_limit_reached, api_keys_limit_reached), as on the dashboard routes, and a few refusals carry no code (the 429 of a health check read minutes ago, and the limiter's 429).
+         * @enum {string}
+         */
+        AdminErrorCode: "KEY_EXPIRED" | "KEY_IN_URL" | "ACCOUNT_DELETED" | "KEY_SCOPE" | "IP_NOT_ALLOWED" | "KEY_CREATOR_NOT_ADMIN" | "AGENCY_ONLY" | "CLIENT_SUSPENDED" | "CLIENT_ARCHIVED" | "CLIENT_REQUIRED" | "CLIENT_NOT_FOUND" | "NUMBER_NOT_FOUND" | "KEY_NOT_FOUND" | "LINK_NOT_FOUND" | "CONFIRM_REQUIRED" | "CONFIRM_MISMATCH" | "INVALID_REQUEST" | "CLIENT_NAME_TAKEN" | "TERMS_REQUIRED" | "RETURN_URL_NOT_REGISTERED" | "CHATWOOT_NOT_CONFIGURED" | "NUMBER_CONNECTED" | "CLIENT_DAILY_LIMIT" | "CLIENT_LAST_ACTIVE" | "EXTERNAL_ID_TAKEN" | "IDEMPOTENCY_KEY_INVALID" | "IDEMPOTENCY_KEY_REUSED" | "IDEMPOTENCY_IN_PROGRESS" | "IDEMPOTENCY_UNAVAILABLE" | "CLIENT_LINKS_BLOCKED" | "EMAIL_NOT_VERIFIED" | "SETUP_REQUIRED" | "LINK_LIMIT_REACHED" | "NUMBER_IN_ANOTHER_CLIENT" | "LINK_EXISTS_FOR_NUMBER" | "LINK_UNAVAILABLE" | "LINK_NOT_EXTENDABLE" | "LINK_NOT_OPEN" | "LINK_BUSY" | "LINK_NOT_REPLACEABLE" | "NAME_NOT_ALLOWED" | "RETURN_URL_INVALID" | "LINK_SERVICE_PAUSED" | "PHONE_NUMBER_NOT_FOUND" | "WEBHOOK_INACTIVE" | "WEBHOOK_ON_HOLD" | "RETRY_TOO_SOON" | "ACCOUNT_EVENT_NOT_FOR_CHATWOOT" | "CONTENT_NOT_STORED" | "EVENT_ENDPOINT_NOT_FOUND" | "EVENT_DELIVERY_NOT_FOUND" | "SECRET_UNREADABLE" | "WEBHOOK_NOT_FOUND" | "DELIVERY_NOT_FOUND" | "NUMBER_NOT_CONNECTED" | "NUMBER_RECONNECT_REQUIRED" | "META_ERROR" | "LIMIT_INVALID" | "ALERTS_INVALID" | "ALERT_PERCENT_DUPLICATE" | "LANGUAGE_INVALID" | "RECIPIENT_INVALID" | "RECIPIENTS_TOO_MANY" | "CLIENT_ALERT_WITHOUT_RECIPIENT";
+        /** @description The error body of the admin API: error, a stable code to branch on, and, where they apply, field (INVALID_REQUEST), scope (KEY_SCOPE), clientId (CLIENT_NAME_TAKEN) and retryAfterSeconds (a 429 that says when to retry). */
+        AdminError: {
+            code?: components["schemas"]["AdminErrorCode"];
+            field?: string;
+            scope?: string;
+            /** Format: uuid */
+            clientId?: string;
+            /** @description On CLIENT_DAILY_LIMIT, and on the 429 of a health check read minutes ago: seconds until it is worth retrying. */
+            retryAfterSeconds?: number;
+        } & components["schemas"]["Error"];
     };
     responses: {
         /**
@@ -2093,13 +3804,32 @@ export interface components {
         /**
          * @description Invalid request, or unknown "from" number.
          *
+         *     With `code: "TEMPLATE_NAME_TOO_LONG"`, the template name (`newName`
+         *     on a recreate) is longer than 255 characters. It is refused before
+         *     anything reaches Meta, so nothing was created or deleted: submit it
+         *     under a shorter name.
+         */
+        TemplateBadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description Invalid request, or unknown "from" number.
+         *
          *     Two refusals about the recipient carry a `code` to branch on. Both are
          *     decided before anything reaches Meta, so nothing was sent, no message
          *     is stored, and repeating the request gives the same answer:
          *
-         *     - `INVALID_RECIPIENT`: `to` has no digits. It must be a phone number
-         *       with country code, such as `5511987654321`, or a BSUID on the
-         *       text, template and media sends.
+         *     - `INVALID_RECIPIENT`: `to` is not a recipient: a phone number with
+         *       fewer than 6 or more than 15 digits (none at all included), or a
+         *       BSUID longer than 160 characters. It must be a phone number with
+         *       country code, such as `5511987654321`, or a BSUID on the text,
+         *       template and media sends. Spaces, `+`, parentheses, dots and hyphens
+         *       around the digits are fine.
          *     - `RECIPIENT_IS_SENDER`: `to` is the number in `from`. WhatsApp cannot
          *       deliver a message to the number it is sent from, so send it to
          *       another number. A Brazilian mobile counts as the same number with or
@@ -2162,21 +3892,6 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The delivery is held because the account reached the free plan limit, so it is not resent. After the account subscribes, the deliveries held in the last 48 hours are sent on their own; older ones can then be resent, while the organization's message retention still keeps them. The body carries `code: "held_by_plan_limit"`. */
-        HeldByPlanLimit: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                /**
-                 * @example {
-                 *       "error": "This event is held because the free plan limit was reached. Subscribe to receive it.",
-                 *       "code": "held_by_plan_limit"
-                 *     }
-                 */
-                "application/json": components["schemas"]["Error"];
-            };
-        };
         /** @description The uploaded file exceeds the size cap for its type. */
         PayloadTooLarge: {
             headers: {
@@ -2187,19 +3902,29 @@ export interface components {
             };
         };
         /**
-         * @description The account has used every message included in its plan, and that plan
-         *     does not bill overage, so sending is paused until the billing period
-         *     resets or the plan is upgraded.
+         * @description The account has used every message included in its plan and has
+         *     nothing to pay for more, so it is paused: its sends are refused, and
+         *     what its numbers receive is stored and held in a queue, not sent to
+         *     your webhook and left out of `GET /api/v1/send/messages`, until the
+         *     pause ends. Two cases, told apart by `code`.
          *
-         *     This is the free plan's limit. Inbound messages are still received and
-         *     stored, but new ones above the allowance are held: not sent to your
-         *     webhook and left out of `GET /api/v1/send/messages` until the account
-         *     subscribes. Paid plans bill overage instead and never hold inbound
-         *     messages. Only outbound sending is refused with this status.
+         *     `message_quota_exceeded`, alongside `used` and `included`: the plan
+         *     sells no extra messages, which is the free plan. The pause ends when
+         *     the account subscribes or the next monthly cycle begins.
          *
-         *     The body carries `code: "message_quota_exceeded"` alongside `used` and
-         *     `included`, so a client can show the customer how far over they are
-         *     without parsing the message.
+         *     `credit_balance_depleted`: a paid plan is at or over its allowance and
+         *     its prepaid credit is used up. The pause ends when credit is added or
+         *     the next period begins. An account whose paid subscription ended
+         *     during the period answers this code too, but it cannot add credit: its
+         *     pause has the cause `plan_limit` and ends when it subscribes or the
+         *     next period begins, so branch on `balancePause.cause`, not on the
+         *     code.
+         *
+         *     Do not retry in a loop: sends are accepted again once `state` of
+         *     `GET /api/v1/usage` is no longer `blocked` or `blocked_balance`, and
+         *     `balancePause` there says whether what the numbers receive is held. A
+         *     message that waited is
+         *     delivered with the `held` object (see the description of this API).
          */
         QuotaExceeded: {
             headers: {
@@ -2237,7 +3962,10 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description A new template cannot take this name and language. Meta blocks them after the template that held them is deleted, for hours even if it was PENDING and for 30 days if it was approved, and recreate refuses to reuse the name it replaces for the same reason. Nothing was created or deleted. Retrying does not help, whatever Meta's own error text says: submit it under a different name. The body carries `code: "TEMPLATE_NAME_UNAVAILABLE"`. */
+        /**
+         * @description A new template cannot take this name and language. Meta blocks them after the template that held them is deleted, for hours even if it was PENDING and for 30 days if it was approved, and recreate refuses to reuse the name it replaces for the same reason. Nothing was created or deleted. Retrying does not help, whatever Meta's own error text says: submit it under a different name. The body carries `code: "TEMPLATE_NAME_UNAVAILABLE"`.
+         *     With `code: "TEMPLATE_ALREADY_EXISTS"` instead, a template with this name already exists in this language on the WhatsApp Business Account (Meta subcode 2388024), so nothing was created. Edit that template, or submit this one under a different name. An integration that resubmits its whole template list can treat it as already created.
+         */
         TemplateNameUnavailable: {
             headers: {
                 [name: string]: unknown;
@@ -2296,6 +4024,32 @@ export interface components {
             };
         };
         /**
+         * @description Two refusals share this status on a message send, told apart by `code`.
+         *
+         *     `ACCOUNT_RESTRICTED` (and the other cases of AccountRestricted: an
+         *     archived or suspended client, an AI agent key's scope or policy): see
+         *     the AccountRestricted response.
+         *
+         *     `client_message_limit_reached`: the agency that owns the account set a
+         *     monthly message limit for this client and chose to block sends at it,
+         *     and the client has reached it. The body carries `used`, `limit` and
+         *     `resetsAt`. This limit refuses sends only: what the client receives
+         *     is still forwarded to your webhook, unless the whole account is
+         *     paused (`balancePause` of `GET /api/v1/usage`). Sends resume by
+         *     themselves when the cycle renews, at
+         *     `resetsAt`, or when the agency raises the limit. Do not retry in a
+         *     loop. Unlike the 402 codes this is not a payment refusal, so never
+         *     offer a top up for it. It is never stored under an `Idempotency-Key`.
+         */
+        SendForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"] | components["schemas"]["ClientMessageLimitReached"];
+            };
+        };
+        /**
          * @description Meta has taken away what this request does. The message says what, and
          *     the body carries `code: "ACCOUNT_RESTRICTED"`.
          *
@@ -2318,7 +4072,7 @@ export interface components {
          *     This status is also returned when the key belongs to a client that has
          *     been archived in a ZapClaw agency account. In that case every endpoint
          *     is refused, not just sending, and the key works again as soon as the
-         *     client is restored. The body carries the message alone.
+         *     client is restored. The body carries `code: "CLIENT_ARCHIVED"`.
          *
          *     A client suspended over the plan's client limit answers this status
          *     with `code: "CLIENT_SUSPENDED"`: a paid plan ended and the plan the
@@ -2349,6 +4103,29 @@ export interface components {
                  *       "code": "ACCOUNT_RESTRICTED"
                  *     }
                  */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description Every refusal of the AccountRestricted response:
+         *     `code: "ACCOUNT_RESTRICTED"`, `code: "CLIENT_SUSPENDED"`, or
+         *     `code: "CLIENT_ARCHIVED"` for an archived client's key.
+         *
+         *     Or `code: "TEMPLATES_NOT_ALLOWED"`: Meta does not let this WhatsApp
+         *     Business Account create templates, and the message says which of two
+         *     cases it is. Either the account was disconnected from the API or the
+         *     business has not completed Business Verification (Meta subcode
+         *     2494160): check Business Verification in Meta Business Manager, then
+         *     reconnect the number. Or Meta has restricted the account from creating
+         *     new templates (Meta subcode 3835016): the reason, and whether it can be
+         *     appealed, is shown under Account Quality in Meta Business Suite, and
+         *     only Meta can lift it. Retrying does not help in either case.
+         */
+        TemplatesForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
                 "application/json": components["schemas"]["Error"];
             };
         };
@@ -2442,6 +4219,100 @@ export interface components {
                 "application/json": components["schemas"]["IndeterminateResponse"] | components["schemas"]["HeldForApproval"];
             };
         };
+        /** @description Invalid request. INVALID_REQUEST names the field at fault in `field`; CONFIRM_REQUIRED and CONFIRM_MISMATCH refuse a destructive call without the text a person would type; CLIENT_REQUIRED, on a public route, says an agency with several clients needs X-Client-Id; INVALID_FILTER, a filter of the activity log; RETURN_URL_INVALID, a return address that is not https; IDEMPOTENCY_KEY_INVALID, an Idempotency-Key over 255 characters. */
+        AdminBadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AdminError"];
+            };
+        };
+        /** @description Missing, unknown or revoked key, answered with `error` alone. Also KEY_EXPIRED (past its expiry), KEY_IN_URL (an admin key in the query string, flagged as exposed) and ACCOUNT_DELETED (the account's deletion was requested). */
+        AdminUnauthorized: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AdminError"];
+            };
+        };
+        /** @description KEY_SCOPE (the key lacks the permission of the route; `scope` names the first missing one), IP_NOT_ALLOWED (outside the key's IP list), KEY_CREATOR_NOT_ADMIN (its creator is no longer an owner or an admin), AGENCY_ONLY (a client route on a personal account), CLIENT_SUSPENDED and CLIENT_ARCHIVED (the client named cannot act), CLIENT_LINKS_BLOCKED (ZapClaw blocked connect links for the account), EMAIL_NOT_VERIFIED (the owner's email is not confirmed), or a plan limit such as `clients_limit_reached`, `numbers_limit_reached` or `api_keys_limit_reached`. */
+        AdminForbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AdminError"];
+            };
+        };
+        /** @description `client_seat_required`: on an Agency account, a client past the clients the plan includes needs a seat already paid on the subscription. The admin API never charges a card, so a person adds the client in the dashboard, and then the call works. */
+        AdminSeatRequired: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AdminError"] & {
+                    /** @enum {string} */
+                    code?: "client_seat_required";
+                    /** @description The clients the plan includes. */
+                    included?: number;
+                    /** @description The seats paid for on the subscription. */
+                    seatsInForce?: number;
+                    /** @description The active clients counted now. */
+                    used?: number;
+                    /** @description The most clients the account can have now: included plus seats in force. */
+                    limit?: number;
+                    /** @description The currency of the subscription, or null. */
+                    currency?: string | null;
+                };
+            };
+        };
+        /** @description CLIENT_NOT_FOUND, NUMBER_NOT_FOUND, KEY_NOT_FOUND or LINK_NOT_FOUND: not in this account, or a malformed id. A client of another account is never told apart from one that does not exist. Also EVENT_ENDPOINT_NOT_FOUND (no account events webhook is saved), EVENT_DELIVERY_NOT_FOUND, and PHONE_NUMBER_NOT_FOUND (the number a Chatwoot test names). A webhook mode that does not exist, or a mode with no webhook set, answers 404 WEBHOOK_NOT_FOUND. A delivery that is not the client's (or a malformed id) answers 404 DELIVERY_NOT_FOUND. When the Admin API is not switched on for the platform, every admin route answers 404 route not found. */
+        AdminNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AdminError"];
+            };
+        };
+        /** @description The state of the account does not allow it: CLIENT_NAME_TAKEN, EXTERNAL_ID_TAKEN, CLIENT_LAST_ACTIVE, TERMS_REQUIRED, RETURN_URL_NOT_REGISTERED, CHATWOOT_NOT_CONFIGURED, NUMBER_CONNECTED, SECRET_UNREADABLE, IDEMPOTENCY_IN_PROGRESS, CLIENT_SUSPENDED on a reactivation; for connect links SETUP_REQUIRED, LINK_LIMIT_REACHED, NUMBER_IN_ANOTHER_CLIENT, LINK_EXISTS_FOR_NUMBER, LINK_UNAVAILABLE, LINK_NOT_EXTENDABLE, LINK_NOT_OPEN, LINK_BUSY, LINK_NOT_REPLACEABLE; for webhooks WEBHOOK_INACTIVE, WEBHOOK_ON_HOLD, ACCOUNT_EVENT_NOT_FOR_CHATWOOT and CONTENT_NOT_STORED. A disconnect of a number that is neither connected nor disconnected answers NUMBER_NOT_CONNECTED, and a health check of a number that must renew its connection first answers NUMBER_RECONNECT_REQUIRED. */
+        AdminConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AdminError"];
+            };
+        };
+        /** @description IDEMPOTENCY_KEY_REUSED: this Idempotency-Key was already used for a different request, so nothing was done. Also NAME_NOT_ALLOWED, on a name the connect link page may not show (the agency name of the link settings or a link's clientDisplayName); field, word and reason say which. */
+        AdminUnprocessable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AdminError"];
+            };
+        };
+        /** @description LINK_SERVICE_PAUSED (connect links are paused for a moment) or IDEMPOTENCY_UNAVAILABLE (ZapClaw could not check the Idempotency-Key, so it did nothing: retry with the same key). */
+        AdminUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AdminError"];
+            };
+        };
+        /** @description Rate limit exceeded: 600 requests per 15 minutes per admin key on the admin routes, or CLIENT_DAILY_LIMIT (100 clients created in 24 hours, with `retryAfterSeconds`), or RETRY_TOO_SOON (a webhook retry while another attempt ran seconds ago). Retry-After, RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset are sent. */
+        AdminRateLimited: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["AdminError"];
+            };
+        };
     };
     parameters: {
         /** @description A value you choose that identifies this send. Repeating the same request with the same key inside 10 minutes returns the first call's answer instead of sending a second message, with an `Idempotency-Replayed: true` header on the replay. Generate it once, before the first attempt, and reuse it on every retry. Omitting it changes nothing. */
@@ -2481,6 +4352,25 @@ export interface components {
         TemplateLanguageFilter: string;
         /** @description Only this category. */
         TemplateCategoryFilter: "MARKETING" | "UTILITY" | "AUTHENTICATION";
+        /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+        AdminClientId: string;
+        /** @description A number of the account. */
+        AdminNumberId: string;
+        AdminLinkId: string;
+        AdminKeyId: string;
+        /** @description The destination: the native webhook or Chatwoot. */
+        AdminWebhookMode: "native" | "chatwoot";
+        /** @description The ZapClaw code of an open account problem, such as BUSINESS_PAYMENT_ISSUE. */
+        AdminProblemCode: string;
+        AdminDeliveryId: string;
+        AdminPlanId: string;
+        /** @description A value you choose that identifies this create. Repeating the same request with the same key inside 10 minutes answers the first result again, without its secret, with `secretShown: false` and an `Idempotency-Replayed: true` header. The same key with another request is 422 IDEMPOTENCY_KEY_REUSED; while the first call still runs it is 409 IDEMPOTENCY_IN_PROGRESS. Only a 2xx answer is kept: a refusal is judged again on the retry. A lost answer means revoke and create again. */
+        AdminIdempotencyKey: string;
+        AdminLimit: number;
+        /** @description The nextCursor of the previous page. Opaque. */
+        AdminCursor: string;
+        /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+        XClientId: string;
     };
     requestBodies: never;
     headers: {
@@ -2499,6 +4389,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
                 /** @description A value you choose that identifies this send. Repeating the same request with the same key inside 10 minutes returns the first call's answer instead of sending a second message, with an `Idempotency-Replayed: true` header on the replay. Generate it once, before the first attempt, and reuse it on every retry. Omitting it changes nothing. */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
                 /** @description The run id the stdio package sets once per process (32 lowercase hex characters). It narrows the exposure guard to exposures of the same run and of no run; it never changes a cap. Any other value is ignored and treated as absent, the stricter side. */
@@ -2549,7 +4441,7 @@ export interface operations {
             400: components["responses"]["SendBadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["QuotaExceeded"];
-            403: components["responses"]["AccountRestricted"];
+            403: components["responses"]["SendForbidden"];
             409: components["responses"]["IdempotencyInProgress"];
             422: components["responses"]["WindowClosed"];
             429: components["responses"]["RateLimited"];
@@ -2561,6 +4453,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
                 /** @description A value you choose that identifies this send. Repeating the same request with the same key inside 10 minutes returns the first call's answer instead of sending a second message, with an `Idempotency-Replayed: true` header on the replay. Generate it once, before the first attempt, and reuse it on every retry. Omitting it changes nothing. */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
                 /** @description The run id the stdio package sets once per process (32 lowercase hex characters). It narrows the exposure guard to exposures of the same run and of no run; it never changes a cap. Any other value is ignored and treated as absent, the stricter side. */
@@ -2616,7 +4510,7 @@ export interface operations {
             400: components["responses"]["SendBadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["QuotaExceeded"];
-            403: components["responses"]["AccountRestricted"];
+            403: components["responses"]["SendForbidden"];
             409: components["responses"]["IdempotencyInProgress"];
             422: components["responses"]["WindowClosed"];
             429: components["responses"]["RateLimited"];
@@ -2628,6 +4522,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
                 /** @description A value you choose that identifies this send. Repeating the same request with the same key inside 10 minutes returns the first call's answer instead of sending a second message, with an `Idempotency-Replayed: true` header on the replay. Generate it once, before the first attempt, and reuse it on every retry. Omitting it changes nothing. */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
                 /** @description The run id the stdio package sets once per process (32 lowercase hex characters). It narrows the exposure guard to exposures of the same run and of no run; it never changes a cap. Any other value is ignored and treated as absent, the stricter side. */
@@ -2682,7 +4578,7 @@ export interface operations {
             400: components["responses"]["SendBadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["QuotaExceeded"];
-            403: components["responses"]["AccountRestricted"];
+            403: components["responses"]["SendForbidden"];
             409: components["responses"]["IdempotencyInProgress"];
             422: components["responses"]["WindowClosed"];
             429: components["responses"]["RateLimited"];
@@ -2694,6 +4590,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
                 /** @description A value you choose that identifies this send. Repeating the same request with the same key inside 10 minutes returns the first call's answer instead of sending a second message, with an `Idempotency-Replayed: true` header on the replay. Generate it once, before the first attempt, and reuse it on every retry. Omitting it changes nothing. */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -2749,7 +4647,7 @@ export interface operations {
             400: components["responses"]["SendBadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["QuotaExceeded"];
-            403: components["responses"]["AccountRestricted"];
+            403: components["responses"]["SendForbidden"];
             409: components["responses"]["IdempotencyInProgress"];
             422: components["responses"]["WindowClosed"];
             429: components["responses"]["RateLimited"];
@@ -2761,6 +4659,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
                 /** @description A value you choose that identifies this send. Repeating the same request with the same key inside 10 minutes returns the first call's answer instead of sending a second message, with an `Idempotency-Replayed: true` header on the replay. Generate it once, before the first attempt, and reuse it on every retry. Omitting it changes nothing. */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -2816,7 +4716,7 @@ export interface operations {
             400: components["responses"]["SendBadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["QuotaExceeded"];
-            403: components["responses"]["AccountRestricted"];
+            403: components["responses"]["SendForbidden"];
             409: components["responses"]["IdempotencyInProgress"];
             422: components["responses"]["WindowClosed"];
             429: components["responses"]["RateLimited"];
@@ -2828,6 +4728,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
                 /** @description A value you choose that identifies this send. Repeating the same request with the same key inside 10 minutes returns the first call's answer instead of sending a second message, with an `Idempotency-Replayed: true` header on the replay. Generate it once, before the first attempt, and reuse it on every retry. Omitting it changes nothing. */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -2868,7 +4770,7 @@ export interface operations {
             400: components["responses"]["SendBadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["QuotaExceeded"];
-            403: components["responses"]["AccountRestricted"];
+            403: components["responses"]["SendForbidden"];
             409: components["responses"]["IdempotencyInProgress"];
             422: components["responses"]["WindowClosed"];
             429: components["responses"]["RateLimited"];
@@ -2880,6 +4782,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
                 /** @description A value you choose that identifies this send. Repeating the same request with the same key inside 10 minutes returns the first call's answer instead of sending a second message, with an `Idempotency-Replayed: true` header on the replay. Generate it once, before the first attempt, and reuse it on every retry. Omitting it changes nothing. */
                 "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
@@ -2943,7 +4847,7 @@ export interface operations {
             400: components["responses"]["SendBadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["QuotaExceeded"];
-            403: components["responses"]["AccountRestricted"];
+            403: components["responses"]["SendForbidden"];
             409: components["responses"]["IdempotencyInProgress"];
             422: components["responses"]["WindowClosed"];
             429: components["responses"]["RateLimited"];
@@ -2955,6 +4859,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
                 /** @description The run id the stdio package sets once per process (32 lowercase hex characters). It narrows the exposure guard to exposures of the same run and of no run; it never changes a cap. Any other value is ignored and treated as absent, the stricter side. */
                 "X-ZapClaw-Run"?: components["parameters"]["ZapClawRun"];
             };
@@ -3005,6 +4911,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
                 /** @description The run id the stdio package sets once per process (32 lowercase hex characters). It narrows the exposure guard to exposures of the same run and of no run; it never changes a cap. Any other value is ignored and treated as absent, the stricter side. */
                 "X-ZapClaw-Run"?: components["parameters"]["ZapClawRun"];
             };
@@ -3054,7 +4962,10 @@ export interface operations {
     listNumbers: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3093,7 +5004,10 @@ export interface operations {
                 /** @description Exactly one status. */
                 status?: components["parameters"]["MessageStatus"];
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3150,7 +5064,10 @@ export interface operations {
                 /** @description Exactly one status. */
                 status?: components["parameters"]["MessageStatus"];
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3235,7 +5152,10 @@ export interface operations {
                 /** @description Exactly one status. */
                 status?: components["parameters"]["MessageStatus"];
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3291,7 +5211,10 @@ export interface operations {
     getMessage: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path: {
                 /** @description ZapClaw message id. */
                 id: string;
@@ -3316,7 +5239,10 @@ export interface operations {
     uploadMedia: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3365,7 +5291,10 @@ export interface operations {
     downloadMedia: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path: {
                 /** @description The media id of a received media message. */
                 mediaId: string;
@@ -3448,7 +5377,10 @@ export interface operations {
                 /** @description A connected WhatsApp number (E.164). */
                 from: string;
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path: {
                 /** @description The media id returned by POST /api/v1/media. */
                 mediaId: string;
@@ -3484,7 +5416,10 @@ export interface operations {
                 /** @description Only this category. */
                 category?: components["parameters"]["TemplateCategoryFilter"];
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3550,7 +5485,10 @@ export interface operations {
     createTemplate: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3622,13 +5560,13 @@ export interface operations {
                         type?: "QUICK_REPLY" | "URL" | "PHONE_NUMBER" | "COPY_CODE";
                         /** @description Button label. Not used by COPY_CODE. */
                         text?: string;
-                        /** @description URL button target, e.g. https://shop.com/order/{{1}} */
+                        /** @description URL button target, e.g. https://shop.com/order/{{1}}. It cannot link to WhatsApp itself (wa.me, api.whatsapp.com, chat.whatsapp.com, web.whatsapp.com), which Meta refuses: such a button answers 400 before anything reaches Meta. Use a link to your own site, or a PHONE_NUMBER button to call. */
                         url?: string;
-                        /** @description Sample value for the URL variable. */
+                        /** @description Sample value for the URL variable, as it would end the URL (no spaces). Without it, ZapClaw sends a placeholder. */
                         urlExample?: string;
                         /** @description PHONE_NUMBER button target. */
                         phoneNumber?: string;
-                        /** @description Sample code for a COPY_CODE button. */
+                        /** @description Sample code for a COPY_CODE button, at most 20 characters. */
                         example?: string;
                     }[];
                     /**
@@ -3692,8 +5630,9 @@ export interface operations {
                     };
                 };
             };
-            400: components["responses"]["BadRequest"];
+            400: components["responses"]["TemplateBadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TemplatesForbidden"];
             409: components["responses"]["TemplateNameUnavailable"];
             429: components["responses"]["RateLimited"];
             502: components["responses"]["BadGateway"];
@@ -3706,7 +5645,10 @@ export interface operations {
                 /** @description The number that would receive the copies. */
                 targetAccountId: string;
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3742,7 +5684,10 @@ export interface operations {
     replicateTemplates: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3786,7 +5731,10 @@ export interface operations {
     recreateTemplate: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3830,10 +5778,10 @@ export interface operations {
                     };
                 };
             };
-            400: components["responses"]["BadRequest"];
+            400: components["responses"]["TemplateBadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["QuotaExceeded"];
-            403: components["responses"]["AccountRestricted"];
+            403: components["responses"]["TemplatesForbidden"];
             409: components["responses"]["TemplateNameUnavailable"];
             429: components["responses"]["RateLimited"];
             502: components["responses"]["BadGateway"];
@@ -3843,7 +5791,10 @@ export interface operations {
     editTemplate: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path: {
                 /** @description The Meta template id. */
                 id: string;
@@ -3926,7 +5877,10 @@ export interface operations {
                 /** @description A connected WhatsApp number (E.164). */
                 from: string;
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path: {
                 /** @description The template name. The path segment is the template name, not the Meta template id. */
                 id: string;
@@ -3956,7 +5910,10 @@ export interface operations {
                 /** @description A connected WhatsApp number (E.164). */
                 from: string;
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -3982,7 +5939,10 @@ export interface operations {
     updateProfile: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4021,7 +5981,10 @@ export interface operations {
     updateName: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4057,7 +6020,10 @@ export interface operations {
     updatePhoto: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4100,7 +6066,10 @@ export interface operations {
                 /** @description A connected WhatsApp number (E.164). */
                 from: string;
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4126,7 +6095,10 @@ export interface operations {
     blockUsers: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4154,7 +6126,10 @@ export interface operations {
     unblockUsers: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4185,7 +6160,10 @@ export interface operations {
                 /** @description A connected WhatsApp number (E.164). */
                 from: string;
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4211,7 +6189,10 @@ export interface operations {
     createQrCode: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4257,7 +6238,10 @@ export interface operations {
                 /** @description A connected WhatsApp number (E.164). */
                 from: string;
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path: {
                 /** @description The QR code identifier. */
                 code: string;
@@ -4287,7 +6271,10 @@ export interface operations {
                 /** @description A connected WhatsApp number (E.164). */
                 from: string;
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4313,7 +6300,10 @@ export interface operations {
     updateAutomation: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4361,7 +6351,10 @@ export interface operations {
                 end: number;
                 granularity?: "DAILY" | "MONTHLY";
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4387,7 +6380,10 @@ export interface operations {
     getUsage: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4435,7 +6431,10 @@ export interface operations {
                 /** @description How many deliveries to skip. A value out of range is brought into range. */
                 offset?: number;
             };
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4458,7 +6457,10 @@ export interface operations {
     redeliverWebhookDeliveries: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -4486,7 +6488,7 @@ export interface operations {
                      */
                     "application/json": {
                         queued: number;
-                        /** @description Deliveries matched by `ids` or `status` and left out only because their webhook is paused keeping its events. Those skipped for any other reason (held by the free plan limit, already resent, an account event for a Chatwoot destination, a webhook switched off, no payload left) are not counted. Counted up to 500, apart from `queued`: at 500 there may be more. */
+                        /** @description Deliveries matched by `ids` or `status` and left out only because their webhook is paused keeping its events. Those skipped for any other reason (already resent, an account event for a Chatwoot destination, a webhook switched off, no payload left) are not counted. Counted up to 500, apart from `queued`: at 500 there may be more. */
                         skippedOnHold: number;
                         /** @description Deliveries matched by `ids` or `status` and left out only because they no longer hold their payload (`contentStored` false). A delivery of a paused webhook with no payload left is in neither count. Counted up to 500, apart from `queued`: at 500 there may be more. */
                         skippedNotStored: number;
@@ -4528,7 +6530,10 @@ export interface operations {
     getWebhookDelivery: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path: {
                 /** @description The delivery id, the value your endpoint received in the X-ZapClaw-Delivery header. */
                 id: components["parameters"]["DeliveryId"];
@@ -4568,7 +6573,10 @@ export interface operations {
     redeliverWebhookDelivery: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
             path: {
                 /** @description The delivery id, the value your endpoint received in the X-ZapClaw-Delivery header. */
                 id: components["parameters"]["DeliveryId"];
@@ -4593,7 +6601,6 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            402: components["responses"]["HeldByPlanLimit"];
             403: components["responses"]["AccountRestricted"];
             /** @description No delivery of the key's client has that id, a malformed id included. Deleting a webhook in the dashboard deletes its delivery log too, so the ids of its deliveries answer 404 from then on. */
             404: {
@@ -4641,6 +6648,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
                 /** @description The run id the stdio package sets once per process (32 lowercase hex characters). It narrows the exposure guard to exposures of the same run and of no run; it never changes a cap. Any other value is ignored and treated as absent, the stricter side. */
                 "X-ZapClaw-Run"?: components["parameters"]["ZapClawRun"];
             };
@@ -4833,6 +6842,2324 @@ export interface operations {
             403: components["responses"]["AccountRestricted"];
             429: components["responses"]["RateLimited"];
             503: components["responses"]["Unreachable"];
+        };
+    };
+    adminGetKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        key?: components["schemas"]["AdminKeyInfo"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        organization?: {
+                            /** Format: uuid */
+                            id?: string;
+                            /** @enum {string} */
+                            type?: "agency" | "personal";
+                            name?: string;
+                        };
+                        plan?: {
+                            id?: string;
+                            name?: string;
+                            cycle?: string;
+                        };
+                        retentionDays?: number;
+                        dpa?: {
+                            accepted?: boolean;
+                            version?: string | null;
+                        };
+                        aiConsent?: {
+                            state?: string;
+                        };
+                        clientLinks?: {
+                            enabled?: boolean;
+                            termsAccepted?: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminListActivity: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["AdminLimit"];
+                /** @description The nextCursor of the previous page. Opaque. */
+                cursor?: components["parameters"]["AdminCursor"];
+                /** @description An activity category, such as clients, api_keys or webhooks. */
+                category?: string;
+                clientId?: string;
+                actorType?: string;
+                /** @description Only what this key did. */
+                actorKey?: string;
+                since?: string;
+                until?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events?: components["schemas"]["AdminActivityEvent"][];
+                        /** @description Opaque cursor for the next page, null on the last page. */
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminListClients: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["AdminLimit"];
+                /** @description The nextCursor of the previous page. Opaque. */
+                cursor?: components["parameters"]["AdminCursor"];
+                status?: "active" | "archived" | "suspended" | "all";
+                /** @description Only the client with this id of yours. */
+                externalId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of clients. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        clients?: components["schemas"]["AdminClient"][];
+                        /** @description Opaque cursor for the next page, null on the last page. */
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminCreateClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The client's name. */
+                    name: string;
+                    /** @description Your own id for the client: 1 to 128 characters of letters, digits and . _ : -, unique in the account. */
+                    externalId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The client of that `externalId`, nothing created. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        client?: components["schemas"]["AdminClient"];
+                        /** @enum {boolean} */
+                        created?: false;
+                    };
+                };
+            };
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        client?: components["schemas"]["AdminClient"];
+                        /** @enum {boolean} */
+                        created?: true;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            402: components["responses"]["AdminSeatRequired"];
+            403: components["responses"]["AdminForbidden"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminClientsHealth: {
+        parameters: {
+            query?: {
+                /** @description Minutes your local time is from UTC, as JavaScript's getTimezoneOffset gives them negated: 120 for UTC+2. Defaults to UTC. */
+                tzOffsetMinutes?: number;
+                /** @description Skips the short lived copy of the answer. */
+                fresh?: "1" | "true";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The health table. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description The local day the figures of today are counted for, as YYYY-MM-DD.
+                         */
+                        date?: string;
+                        clients?: Record<string, never>[];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The client. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        client?: components["schemas"]["AdminClient"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminUpdateClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    externalId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The client. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        client?: components["schemas"]["AdminClient"];
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminArchiveClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The client's name. */
+                    confirm: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Archived. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        client?: components["schemas"]["AdminClient"];
+                        revokedLinks?: number;
+                        stoppedKeys?: number;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminReactivateClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reactivated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        client?: components["schemas"]["AdminClient"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            402: components["responses"]["AdminSeatRequired"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminClientRemovalPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The preview. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accounts?: number;
+                        apiKeys?: number;
+                        webhooks?: number;
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminListNumbers: {
+        parameters: {
+            query?: {
+                status?: "active" | "disconnected";
+            };
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The numbers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        numbers?: components["schemas"]["AdminNumber"][];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description A number of the account. */
+                numberId: components["parameters"]["AdminNumberId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The number. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        number?: components["schemas"]["AdminNumber"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminDeleteNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description A number of the account. */
+                numberId: components["parameters"]["AdminNumberId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The display number. */
+                    confirm: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminUpdateNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description A number of the account. */
+                numberId: components["parameters"]["AdminNumberId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    label: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The number. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        number?: components["schemas"]["AdminNumber"];
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminNumberHealthCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description A number of the account. */
+                numberId: components["parameters"]["AdminNumberId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The number with its new health. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        number?: components["schemas"]["AdminNumber"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            /** @description NUMBER_RECONNECT_REQUIRED: the number cannot be read until its connection to ZapClaw is renewed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminError"];
+                };
+            };
+            429: components["responses"]["AdminRateLimited"];
+            /** @description META_ERROR: Meta did not answer the health read. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminError"];
+                };
+            };
+        };
+    };
+    adminResolveNumberProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description A number of the account. */
+                numberId: components["parameters"]["AdminNumberId"];
+                /** @description The ZapClaw code of an open account problem, such as BUSINESS_PAYMENT_ISSUE. */
+                code: components["parameters"]["AdminProblemCode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The number. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        number?: components["schemas"]["AdminNumber"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminDisconnectNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description A number of the account. */
+                numberId: components["parameters"]["AdminNumberId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The display number. */
+                    confirm: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Disconnected. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        number?: components["schemas"]["AdminNumber"];
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminMoveNumber: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A number of the account. */
+                numberId: components["parameters"]["AdminNumberId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    toClientId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The number. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        number?: components["schemas"]["AdminNumber"];
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminChatwootInbox: {
+        parameters: {
+            query: {
+                /** @description The Chatwoot account id the inbox is created in. */
+                chatwootAccountId: string;
+                inboxName?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description A number of the account. */
+                numberId: components["parameters"]["AdminNumberId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        request?: {
+                            /** @enum {string} */
+                            method?: "POST";
+                            /** @example /api/v1/accounts/3/inboxes */
+                            path?: string;
+                            body?: Record<string, never>;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminChatwootContactsCsv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description A number of the account. */
+                numberId: components["parameters"]["AdminNumberId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetLinkSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLinkSettings"];
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminPutLinkSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The name shown on the connect page. */
+                    agencyDisplayName: string;
+                    /**
+                     * Format: uri
+                     * @description The https address links may send the client back to.
+                     */
+                    returnUrl?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLinkSettings"];
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminListLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The links. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        links?: components["schemas"]["AdminLink"][];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminCreateLink: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A value you choose that identifies this create. Repeating the same request with the same key inside 10 minutes answers the first result again, without its secret, with `secretShown: false` and an `Idempotency-Replayed: true` header. The same key with another request is 422 IDEMPOTENCY_KEY_REUSED; while the first call still runs it is 409 IDEMPOTENCY_IN_PROGRESS. Only a 2xx answer is kept: a refusal is judged again on the retry. A lost answer means revoke and create again. */
+                "Idempotency-Key"?: components["parameters"]["AdminIdempotencyKey"];
+            };
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedNumber: {
+                        /** @example 1 */
+                        callingCode: string;
+                        /** @example 4155550142 */
+                        nationalNumber: string;
+                    };
+                    /** @description The business name shown to the client. */
+                    clientDisplayName: string;
+                    /** @enum {string} */
+                    language: "en" | "pt" | "es";
+                    sendEmail?: boolean;
+                    /** Format: email */
+                    clientEmail?: string;
+                    /**
+                     * Format: uri
+                     * @description Must equal the registered return address.
+                     */
+                    returnUrl?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link?: components["schemas"]["AdminLink"];
+                        /**
+                         * Format: uri
+                         * @description The connect link. Shown once.
+                         */
+                        url?: string;
+                        emailed?: boolean;
+                        /**
+                         * @description Only when the invite email was asked for and refused for a limit. The link exists.
+                         * @enum {string}
+                         */
+                        inviteRefused?: "INVITE_LIMIT_REACHED";
+                        /** @description false on an idempotent replay, which carries no url. */
+                        secretShown?: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            422: components["responses"]["AdminUnprocessable"];
+            429: components["responses"]["AdminRateLimited"];
+            503: components["responses"]["AdminUnavailable"];
+        };
+    };
+    adminGetLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                linkId: components["parameters"]["AdminLinkId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link?: components["schemas"]["AdminLink"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminUpdateLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                linkId: components["parameters"]["AdminLinkId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedNumber: {
+                        callingCode?: string;
+                        nationalNumber?: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description The link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link?: components["schemas"]["AdminLink"];
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminListLinkEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                linkId: components["parameters"]["AdminLinkId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events?: Record<string, never>[];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminExtendLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                linkId: components["parameters"]["AdminLinkId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link?: components["schemas"]["AdminLink"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminRevokeLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                linkId: components["parameters"]["AdminLinkId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link?: components["schemas"]["AdminLink"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminReplaceLink: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A value you choose that identifies this create. Repeating the same request with the same key inside 10 minutes answers the first result again, without its secret, with `secretShown: false` and an `Idempotency-Replayed: true` header. The same key with another request is 422 IDEMPOTENCY_KEY_REUSED; while the first call still runs it is 409 IDEMPOTENCY_IN_PROGRESS. Only a 2xx answer is kept: a refusal is judged again on the retry. A lost answer means revoke and create again. */
+                "Idempotency-Key"?: components["parameters"]["AdminIdempotencyKey"];
+            };
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                linkId: components["parameters"]["AdminLinkId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sendEmail?: boolean;
+                    /** Format: email */
+                    clientEmail?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The new link. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        link?: components["schemas"]["AdminLink"];
+                        /**
+                         * Format: uri
+                         * @description The new connect link. Shown once.
+                         */
+                        url?: string;
+                        emailed?: boolean;
+                        /**
+                         * @description Only when the invite email was asked for and refused for a limit. The link exists.
+                         * @enum {string}
+                         */
+                        inviteRefused?: "INVITE_LIMIT_REACHED";
+                        secretShown?: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            422: components["responses"]["AdminUnprocessable"];
+            429: components["responses"]["AdminRateLimited"];
+            503: components["responses"]["AdminUnavailable"];
+        };
+    };
+    adminListClientKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The keys. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        keys?: components["schemas"]["AdminClientKey"][];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminCreateClientKey: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description A value you choose that identifies this create. Repeating the same request with the same key inside 10 minutes answers the first result again, without its secret, with `secretShown: false` and an `Idempotency-Replayed: true` header. The same key with another request is 422 IDEMPOTENCY_KEY_REUSED; while the first call still runs it is 409 IDEMPOTENCY_IN_PROGRESS. Only a 2xx answer is kept: a refusal is judged again on the retry. A lost answer means revoke and create again. */
+                "Idempotency-Key"?: components["parameters"]["AdminIdempotencyKey"];
+            };
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        apiKey?: components["schemas"]["AdminClientKey"];
+                        /** @description The key. Shown once. */
+                        key?: string;
+                        secretShown?: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            422: components["responses"]["AdminUnprocessable"];
+            429: components["responses"]["AdminRateLimited"];
+            503: components["responses"]["AdminUnavailable"];
+        };
+    };
+    adminRevokeClientKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                keyId: components["parameters"]["AdminKeyId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        apiKey?: components["schemas"]["AdminClientKey"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminListWebhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The webhooks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        webhooks?: components["schemas"]["AdminWebhook"][];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminPutWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description The destination: the native webhook or Chatwoot. */
+                mode: components["parameters"]["AdminWebhookMode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    url: string;
+                    events?: string[];
+                    isActive?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        webhook?: components["schemas"]["AdminWebhook"];
+                        /** @description The signing secret, only on creation and with webhooks:secret. Shown once here. */
+                        secret?: string;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminDeleteWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description The destination: the native webhook or Chatwoot. */
+                mode: components["parameters"]["AdminWebhookMode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminPatchWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description The destination: the native webhook or Chatwoot. */
+                mode: components["parameters"]["AdminWebhookMode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    isActive: boolean;
+                    hold?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        webhook?: components["schemas"]["AdminWebhook"];
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetWebhookSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description The destination: the native webhook or Chatwoot. */
+                mode: components["parameters"]["AdminWebhookMode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The secret. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        secret?: string;
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminRotateWebhookSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description The destination: the native webhook or Chatwoot. */
+                mode: components["parameters"]["AdminWebhookMode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rotated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        webhook?: components["schemas"]["AdminWebhook"];
+                        secret?: string;
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminTestWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description The destination: the native webhook or Chatwoot. */
+                mode: components["parameters"]["AdminWebhookMode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    phoneNumberId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description What the test came to. */
+                        lastTest?: {
+                            /** @description True when the destination answered with a 2xx. */
+                            ok?: boolean;
+                            /** @description The HTTP status it answered; null when it never answered. */
+                            status?: number | null;
+                            /** @description The start of what it answered, or a text saying why nothing was sent. */
+                            body?: string | null;
+                            /** @description The failure in one word; null on success. */
+                            reason?: string | null;
+                            /** @description Why no answer came, when none did: for example connect_timeout, tls_timeout, connection_reset. */
+                            failureCode?: string | null;
+                            /** @description The raw error code behind failureCode. */
+                            failureRawCode?: string | null;
+                            /** @description Milliseconds the destination took to answer; null when it never did. */
+                            durationMs?: number | null;
+                            /** @description Chatwoot, with phoneNumberId only: whether the inbox refuses a request with a wrong signature. */
+                            signatureEnforced?: boolean | null;
+                        };
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminRetryWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                /** @description The destination: the native webhook or Chatwoot. */
+                mode: components["parameters"]["AdminWebhookMode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The webhook. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        webhook?: components["schemas"]["AdminWebhook"] | null;
+                        result?: {
+                            ok?: boolean;
+                            status?: number | null;
+                            body?: string | null;
+                            failureCode?: string | null;
+                            failureRawCode?: string | null;
+                        } | null;
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminCheckChatwoot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    url: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The check. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        check?: Record<string, never>;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminListDeliveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deliveries, as the public route. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminRedeliverDeliveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Queued, as the public route. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        queued?: number;
+                        skippedOnHold?: number;
+                        skippedNotStored?: number;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                deliveryId: components["parameters"]["AdminDeliveryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The delivery, as the public route. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminRedeliverDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+                deliveryId: components["parameters"]["AdminDeliveryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued, as the public route. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: uuid
+                         * @description The new delivery.
+                         */
+                        deliveryId?: string;
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminSyncTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Synced. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "synced": 12,
+                     *       "total": 12
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description Templates stored. */
+                        synced?: number;
+                        /** @description Templates Meta returned. */
+                        total?: number;
+                        /** @description Templates left out because their name is longer than 255 characters. Present only when at least one was. */
+                        skipped?: number;
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminClientStats: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The statistics. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminClientApiRequests: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["AdminLimit"];
+                /** @description The nextCursor of the previous page. Opaque. */
+                cursor?: components["parameters"]["AdminCursor"];
+            };
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The calls. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminUsageClients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage per client. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminUsageLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The limits. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUsageLimits"];
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetClientUsageLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setting. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminClientUsageLimit"];
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminPutClientUsageLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUsageLimitInput"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminClientUsageLimit"];
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminDeleteClientUsageLimit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
+                clientId: components["parameters"]["AdminClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminListPlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plans. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminPlanPreflight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                planId: components["parameters"]["AdminPlanId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The preflight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminListInvoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetCredit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ledger. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetEventEndpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The endpoint. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled?: boolean;
+                        events?: string[];
+                        endpoint?: components["schemas"]["AdminEventEndpoint"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminPutEventEndpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    url: string;
+                    events: string[];
+                    isActive?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        endpoint?: components["schemas"]["AdminEventEndpoint"];
+                        secret?: string;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminDeleteEventEndpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetEventEndpointSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The secret. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        secret?: string;
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            409: components["responses"]["AdminConflict"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminRotateEventEndpointSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rotated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        endpoint?: components["schemas"]["AdminEventEndpoint"];
+                        secret?: string;
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminTestEventEndpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The delivery. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        delivery?: components["schemas"]["AdminEventDelivery"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminListEventDeliveries: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["AdminLimit"];
+                /** @description The nextCursor of the previous page. Opaque. */
+                cursor?: components["parameters"]["AdminCursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of deliveries. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deliveries?: components["schemas"]["AdminEventDelivery"][];
+                        /** @description Opaque cursor for the next page, null on the last page. */
+                        nextCursor?: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["AdminBadRequest"];
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminGetEventDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deliveryId: components["parameters"]["AdminDeliveryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The delivery. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        delivery?: components["schemas"]["AdminEventDelivery"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
+        };
+    };
+    adminRedeliverEventDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deliveryId: components["parameters"]["AdminDeliveryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The delivery. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        delivery?: components["schemas"]["AdminEventDelivery"];
+                    };
+                };
+            };
+            401: components["responses"]["AdminUnauthorized"];
+            403: components["responses"]["AdminForbidden"];
+            404: components["responses"]["AdminNotFound"];
+            429: components["responses"]["AdminRateLimited"];
         };
     };
 }

@@ -1,0 +1,16 @@
+name: Feature request
+description: A tool or option the MCP server should have.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What your agent should do
+      description: The WhatsApp task you want your AI agent to do, and what stops it today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How you picture it
+      description: Optional. A tool name, its arguments or an example conversation.

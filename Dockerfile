@@ -1,12 +1,12 @@
 # Remote endpoint image (serve mode). Built and run by the release workflow.
-FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS build
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.json ./
 RUN npm ci --ignore-scripts
 COPY src ./src
 RUN npm run build
 
-FROM node:22-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS runtime
+FROM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS runtime
 LABEL io.modelcontextprotocol.server.name="app.zapclaw/whatsapp"
 LABEL org.opencontainers.image.source="https://github.com/zapclaw/whatsapp-mcp"
 LABEL org.opencontainers.image.licenses="MIT"

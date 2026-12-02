@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: ZapClaw API
-  version: 1.10.0
+  version: 1.12.0
   description: >
     Public REST API for the ZapClaw WhatsApp gateway. Send WhatsApp text,
     template, media, sticker, location, contacts, reaction and interactive
@@ -15,6 +15,45 @@ info:
     WhatsApp Web (message.echo, opt-in) and WABA account events are delivered
     to a webhook URL configured in the ZapClaw dashboard.
     See https://zapclaw.app/docs.html for the webhook payload format.
+
+
+    Paused at the allowance: an account that has used the messages its plan
+    includes and has nothing to pay for more is paused. There are two causes:
+    no_credit, a plan that bills extra messages from prepaid credit (Business,
+    Agency) at or over its allowance with the credit used up; and plan_limit,
+    the allowance of the period used up on a plan that sells no extra
+    messages: the free plan at its 500 messages a month, or an account whose
+    paid subscription ended during the period, which keeps that period's
+    allowance until the next one and cannot add credit. While paused, sends
+    answer 402 (credit_balance_depleted or message_quota_exceeded; an account
+    whose subscription ended answers credit_balance_depleted, so branch on
+    balancePause.cause, not on the 402 code), and what the numbers receive,
+    phone echoes included, is stored and held in a queue: not sent to the webhook or to a
+    Chatwoot destination, left out of GET /api/v1/send/messages and its
+    export, and a received message is not counted until it is released.
+    Statuses of the account's own sends and account events are still
+    delivered. The echo of a message sent through ZapClaw is not held. The
+    pause ends when credit is added (no_credit), when the account subscribes
+    (plan_limit), or when the next billing period begins.
+    Then the account's own setting decides how far back the held messages are
+    delivered on their own (1 hour by default, 24 hours at most), oldest
+    first; older ones wait in the queue on the dashboard, to release or
+    discard, for as long as the message retention keeps a message. GET
+    /api/v1/usage reports the pause as balancePause.
+
+
+    A message that waited: a message.received or message.echo event delivered
+    later than ZapClaw received it, because the account was paused at the
+    time, carries an optional top-level object held { since, seconds, reason }.
+    since is when ZapClaw received the message (ISO 8601), seconds how long it
+    waited in whole seconds, from its receipt to its release (the same on
+    every attempt, retry and resend), reason is no_credit or plan_limit, the cause of the pause. The
+    event's timestamp is then the time of receipt, and the sequence of a
+    message.received its place in the order of arrival. The same delivery
+    carries the headers X-ZapClaw-Held-Seconds and X-ZapClaw-Received-At, so
+    an integration can skip a message too old to answer before parsing the
+    body. A Chatwoot destination receives Meta's body unchanged and carries
+    neither. Every other event has no held key.
 
 
     Webhook delivery: a failed delivery is retried 3 times (0s, 30s, 120s).
@@ -32,21 +71,6 @@ info:
     of its deliveries answers 409 `webhook_on_hold`. Turning it off from that
     pause discards the kept events: they stay in the log as `failed`, sent only
     if resent.
-
-
-    Free plan limit: above 500 messages a month, a free account keeps receiving
-    and storing messages, but its message events (message.received,
-    message.echo) are held instead of sent to the webhook. They are recorded
-    with their full payload, marked heldReason "plan_limit" in the dashboard's
-    delivery log, and a resend of one answers 402 held_by_plan_limit. Status
-    and account events are still delivered. Held messages are also left out of
-    GET /api/v1/send/messages. In the minutes after the account subscribes, the
-    last 48 hours are delivered on their own and older ones can be resent from
-    the dashboard or the API (POST /api/v1/webhook/deliveries/redeliver). A
-    held message waits only as long as the organization's message retention
-    keeps it, at most 7 days when it keeps no content: one held longer is
-    discarded and is not delivered after subscribing. Paid plans are never
-    held.
 
 
     Message retention: each organization chooses how long ZapClaw keeps
@@ -97,7 +121,8 @@ info:
     group messages are not supported.
 
 
-    AI agent keys: a key that starts with zc_agent_ is made for AI agents (the
+    AI agent keys (beta, not yet available to every account; access opens
+    gradually, soon): a key that starts with zc_agent_ is made for AI agents (the
     ZapClaw MCP server, an n8n AI agent, your own model calls). It may also be
     sent as Authorization: Bearer, it carries scopes (account:read,
     conversations:read, messages:send), and it may call only the routes of its
@@ -106,6 +131,24 @@ info:
     exposure guard and the owner's policy), which can refuse a send with a
     code or hold it for a person's approval (202, HeldForApproval). Standard
     keys (zc_live_) keep their behaviour and get no new field on any send.
+
+
+    Admin API: a key that starts with zc_admin_ belongs to the account, not to
+    one client. The owner or an admin of the account creates it in Settings,
+    Admin API, and it does by API what the dashboard does: clients, client
+    keys, connect links, numbers, webhooks and their signing secret, usage,
+    billing reads, the activity log and an account events webhook, under
+    /api/v1/admin (tag Admin API, security scheme AdminKeyAuth). It holds 18
+    permissions in 8 areas, fixed when it is created, with an optional expiry
+    and IP list, and an account may have up to 10 active ones. The public
+    routes of the other tags also accept it, for any client, with the
+    X-Client-Id header. A secret (an admin key, a client key, a connect link
+    URL) comes once, in the answer that creates it; a webhook signing secret
+    is read only with its own route and the webhooks:secret permission, and
+    every read is recorded. An admin key cannot create admin keys, cannot
+    reach the AI agent routes or the Meta compatible routes, and is not an AI
+    agent credential: an AI agent must use an agent key or an OAuth grant.
+    See https://zapclaw.app/docs.html#admin-api.
   contact:
     name: ZapClaw
     email: contato@zapclaw.app
@@ -141,6 +184,11 @@ tags:
     description: Read the messages used in the current billing period
   - name: Webhook deliveries
     description: Read the webhook delivery log and resend from it
+  - name: Admin API
+    description: >
+      Routes of an admin key (zc_admin_) under /api/v1/admin: clients, client
+      keys, connect links, numbers, webhooks and their signing secret, usage,
+      billing reads, the activity log and the account events webhook
   - name: AI agent keys
     description: >
       Routes for AI agent keys (zc_agent_): what the key may do, contact
@@ -203,12 +251,14 @@ paths:
         "400": { $ref: "#/components/responses/SendBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/QuotaExceeded" }
-        "403": { $ref: "#/components/responses/AccountRestricted" }
+        "403": { $ref: "#/components/responses/SendForbidden" }
         "422": { $ref: "#/components/responses/WindowClosed" }
         "409": { $ref: "#/components/responses/IdempotencyInProgress" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/template:
     post:
@@ -272,12 +322,14 @@ paths:
         "400": { $ref: "#/components/responses/SendBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/QuotaExceeded" }
-        "403": { $ref: "#/components/responses/AccountRestricted" }
+        "403": { $ref: "#/components/responses/SendForbidden" }
         "409": { $ref: "#/components/responses/IdempotencyInProgress" }
         "422": { $ref: "#/components/responses/WindowClosed" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/media:
     post:
@@ -349,12 +401,14 @@ paths:
         "400": { $ref: "#/components/responses/SendBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/QuotaExceeded" }
-        "403": { $ref: "#/components/responses/AccountRestricted" }
+        "403": { $ref: "#/components/responses/SendForbidden" }
         "422": { $ref: "#/components/responses/WindowClosed" }
         "409": { $ref: "#/components/responses/IdempotencyInProgress" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/location:
     post:
@@ -415,12 +469,14 @@ paths:
         "400": { $ref: "#/components/responses/SendBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/QuotaExceeded" }
-        "403": { $ref: "#/components/responses/AccountRestricted" }
+        "403": { $ref: "#/components/responses/SendForbidden" }
         "422": { $ref: "#/components/responses/WindowClosed" }
         "409": { $ref: "#/components/responses/IdempotencyInProgress" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/contacts:
     post:
@@ -480,12 +536,14 @@ paths:
         "400": { $ref: "#/components/responses/SendBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/QuotaExceeded" }
-        "403": { $ref: "#/components/responses/AccountRestricted" }
+        "403": { $ref: "#/components/responses/SendForbidden" }
         "422": { $ref: "#/components/responses/WindowClosed" }
         "409": { $ref: "#/components/responses/IdempotencyInProgress" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/reaction:
     post:
@@ -532,12 +590,14 @@ paths:
         "400": { $ref: "#/components/responses/SendBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/QuotaExceeded" }
-        "403": { $ref: "#/components/responses/AccountRestricted" }
+        "403": { $ref: "#/components/responses/SendForbidden" }
         "422": { $ref: "#/components/responses/WindowClosed" }
         "409": { $ref: "#/components/responses/IdempotencyInProgress" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/interactive:
     post:
@@ -595,12 +655,14 @@ paths:
         "400": { $ref: "#/components/responses/SendBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/QuotaExceeded" }
-        "403": { $ref: "#/components/responses/AccountRestricted" }
+        "403": { $ref: "#/components/responses/SendForbidden" }
         "422": { $ref: "#/components/responses/WindowClosed" }
         "409": { $ref: "#/components/responses/IdempotencyInProgress" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/typing:
     post:
@@ -652,6 +714,8 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/read:
     post:
@@ -705,6 +769,8 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/numbers:
     get:
@@ -738,6 +804,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/AccountRestricted" }
         "429": { $ref: "#/components/responses/RateLimited" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/messages:
     get:
@@ -763,12 +831,14 @@ paths:
         parameter is given once; a repeated one answers 400
         "<name> must be given once".
 
-        On the free plan, received messages whose delivery is held by the plan
-        limit (above 500 messages a month) are left out of every page until
-        the account subscribes. Messages sent through the API are always
-        listed. A released hold makes the held messages appear in their place
-        in the order, which can be behind a cursor already passed, so walk the
-        list again from the first page to collect them.
+        While the account is paused at its allowance (see the description of
+        this API), the messages its numbers receive and the ones typed in the
+        WhatsApp Business app on the phone are held and left out of every
+        page until each one is released; a discarded one is never listed.
+        Messages sent through the API are always listed. A released message
+        appears in its place in the order, which can be behind a cursor
+        already passed, so walk the list again from the first page to collect
+        them.
 
         Retention: messages are kept for the organization's message retention,
         90 days by default, configurable to 30, 7 or 0 (no content kept), and
@@ -825,6 +895,8 @@ paths:
                     error: since must be given once
         "401": { $ref: "#/components/responses/Unauthorized" }
         "429": { $ref: "#/components/responses/RateLimited" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/messages/export:
     get:
@@ -835,8 +907,8 @@ paths:
         Downloads the messages of a time range as one CSV file, newest first.
         It takes the filters of GET /api/v1/send/messages, with no `cursor`
         and no `limit`, and holds the messages the list would return for them.
-        On the free plan, received messages held by the plan limit are left
-        out until the account subscribes.
+        Messages held while the account is paused at its allowance are left
+        out here too, until each one is released.
 
         Range: at most 31 days. `until` defaults to now and `since` to 31 days
         before `until`. A longer range answers 400 `EXPORT_RANGE_TOO_LONG`.
@@ -971,6 +1043,8 @@ paths:
             rate limit was exceeded. No body.
         "500":
           description: A fault on our side. No body.
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/messages/{id}:
     get:
@@ -978,9 +1052,9 @@ paths:
       summary: Get a single message
       operationId: getMessage
       description: >
-        Looks up a single message by its ZapClaw id. Answers 404 for a received
-        message whose delivery is held by the free plan limit, until the account
-        subscribes, and for a message deleted at the end of the organization's
+        Looks up a single message by its ZapClaw id. Answers 404 for a message
+        held while the account is paused at its allowance and not released,
+        and for a message deleted at the end of the organization's
         message retention. A message stored without its content (retention 0)
         answers `content` null and `contentStored` false.
       parameters:
@@ -998,6 +1072,8 @@ paths:
                 $ref: "#/components/schemas/MessageResponse"
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/media:
     post:
@@ -1048,6 +1124,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "429": { $ref: "#/components/responses/RateLimited" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/media/{mediaId}:
     get:
@@ -1167,6 +1245,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/templates:
     get:
@@ -1383,14 +1463,23 @@ paths:
                       text: { type: string, description: Button label. Not used by COPY_CODE. }
                       url:
                         type: string
-                        description: "URL button target, e.g. https://shop.com/order/{{1}}"
+                        description: >
+                          URL button target, e.g. https://shop.com/order/{{1}}.
+                          It cannot link to WhatsApp itself (wa.me,
+                          api.whatsapp.com, chat.whatsapp.com,
+                          web.whatsapp.com), which Meta refuses: such a button
+                          answers 400 before anything reaches Meta. Use a link to
+                          your own site, or a PHONE_NUMBER button to call.
                       urlExample:
                         type: string
-                        description: Sample value for the URL variable.
+                        description: >
+                          Sample value for the URL variable, as it would end the
+                          URL (no spaces). Without it, ZapClaw sends a placeholder.
                       phoneNumber: { type: string, description: PHONE_NUMBER button target. }
                       example:
                         type: string
-                        description: Sample code for a COPY_CODE button.
+                        maxLength: 20
+                        description: Sample code for a COPY_CODE button, at most 20 characters.
                 messageSendTtlSeconds:
                   type: integer
                   description: >
@@ -1456,12 +1545,15 @@ paths:
                         format: date-time
                         nullable: true
                         description: When that category change was recorded. Null when none was.
-        "400": { $ref: "#/components/responses/BadRequest" }
+        "400": { $ref: "#/components/responses/TemplateBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/TemplatesForbidden" }
         "409": { $ref: "#/components/responses/TemplateNameUnavailable" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/templates/replicable:
     get:
@@ -1507,6 +1599,8 @@ paths:
                         sourcePhoneNumber: { type: string, nullable: true }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "429": { $ref: "#/components/responses/RateLimited" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/templates/replicate:
     post:
@@ -1562,6 +1656,8 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/templates/recreate:
     post:
@@ -1628,14 +1724,16 @@ paths:
                       name: { type: string, example: order_shipped }
                       deleted: { type: boolean, example: true }
                       error: { type: string }
-        "400": { $ref: "#/components/responses/BadRequest" }
+        "400": { $ref: "#/components/responses/TemplateBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "402": { $ref: "#/components/responses/QuotaExceeded" }
-        "403": { $ref: "#/components/responses/AccountRestricted" }
+        "403": { $ref: "#/components/responses/TemplatesForbidden" }
         "409": { $ref: "#/components/responses/TemplateNameUnavailable" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/templates/{id}:
     post:
@@ -1802,6 +1900,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/profile:
     get:
@@ -1870,6 +1970,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/profile/name:
     post:
@@ -1906,6 +2008,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/profile/photo:
     post:
@@ -1941,6 +2045,8 @@ paths:
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/block:
     get:
@@ -2011,6 +2117,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/qr-codes:
     get:
@@ -2075,6 +2183,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/qr-codes/{code}:
     delete:
@@ -2102,6 +2212,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/automation:
     get:
@@ -2173,6 +2285,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/analytics/pricing:
     get:
@@ -2220,6 +2334,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "502": { $ref: "#/components/responses/BadGateway" }
         "503": { $ref: "#/components/responses/Unreachable" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/usage:
     get:
@@ -2238,7 +2354,14 @@ paths:
         phone itself, imported history, webhook redeliveries and sends Meta
         does not accept. A sent message counts once Meta accepts it, and is
         given back if Meta reports it could not be delivered: `outbound` and
-        `total` go down by one when that report arrives.
+        `total` go down by one when that report arrives. A message received
+        while the account is paused at its allowance is counted only when it
+        is released, at that moment, and never if it is discarded.
+
+        `balancePause` says whether the account is paused at its allowance
+        (no prepaid credit left over the allowance, or the limit of a plan
+        that sells no extra messages), why, since when, and how many messages of the key's client
+        wait in the queue.
 
         `messages` is the whole account. On an Agency account that is the one
         pool every client draws from, and the answer also carries `client`,
@@ -2268,6 +2391,8 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
               example:
                 error: Failed to load usage
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/webhook/deliveries:
     get:
@@ -2289,8 +2414,9 @@ paths:
         delivery keeps its payload only until it is delivered, and every
         delivery, delivered or not, is deleted 7 days after its event was
         recorded; a delivered one is listed with `contentStored: false`. A
-        resend keeps the expiry of the delivery it copies. A delivery held
-        by the free plan limit is listed with `heldReason: plan_limit`. Each
+        resend keeps the expiry of the delivery it copies. A message held
+        while the account is paused at its allowance is not a delivery yet,
+        so it is listed only once it is released. Each
         delivery says its destination in `integrationMode` and why it did not
         land in `reason`, and the list can be filtered by either. Each call
         counts toward the API rate limit and shows in the dashboard Logs.
@@ -2335,6 +2461,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/AccountRestricted" }
         "429": { $ref: "#/components/responses/RateLimited" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/webhook/deliveries/redeliver:
     post:
@@ -2346,13 +2474,13 @@ paths:
         at a steady pace, each with the `X-ZapClaw-Redelivery` header. Resends
         are sent after the regular retries and the paced release. ZapClaw sends
         what is due in batches. Each batch is filled first with each event's
-        own retries and what a resume or a subscription releases, earliest due
+        own retries and what a resume releases, earliest due
         first, and those are sent first; resends take the room left in the
         batch, earliest due first too. So however many resends are queued,
         none takes the place of a retry or a release. The same goes for the
         resends ZapClaw queues itself after an outage and for the retries of
         any resend. Skips
-        deliveries held by the free plan limit, deliveries that already have a
+        deliveries that already have a
         resend, deliveries that no longer hold their payload (`contentStored`
         false: delivered while the organization kept no message content), and
         deliveries of a webhook that is switched off or paused, so
@@ -2420,8 +2548,8 @@ paths:
                     description: >
                       Deliveries matched by `ids` or `status` and left out only
                       because their webhook is paused keeping its events. Those
-                      skipped for any other reason (held by the free plan limit,
-                      already resent, an account event for a Chatwoot
+                      skipped for any other reason (already resent, an account
+                      event for a Chatwoot
                       destination, a webhook switched off, no payload left)
                       are not counted.
                       Counted up to 500, apart from `queued`: at 500 there may
@@ -2458,6 +2586,8 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
               example:
                 error: Bulk redelivery rate limit exceeded. Please slow down.
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/webhook/deliveries/{id}:
     get:
@@ -2466,8 +2596,8 @@ paths:
       operationId: getWebhookDelivery
       description: >
         One delivery with the body that was sent and what your endpoint
-        answered. `payload` is null while the delivery is held by the free plan
-        limit, and once a delivery was delivered while the organization kept no
+        answered. `payload` is null once a delivery was delivered while the
+        organization kept no
         message content (message retention 0): then `contentStored` is false
         and `responseBody` is null too. The signing secret is never included.
         With an API key, `url` is
@@ -2495,6 +2625,8 @@ paths:
               example:
                 error: Delivery not found
         "429": { $ref: "#/components/responses/RateLimited" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/webhook/deliveries/{id}/redeliver:
     post:
@@ -2522,7 +2654,6 @@ paths:
                 properties:
                   deliveryId: { type: string, format: uuid, description: The id of the new delivery. }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "402": { $ref: "#/components/responses/HeldByPlanLimit" }
         "403": { $ref: "#/components/responses/AccountRestricted" }
         "404":
           description: >
@@ -2575,6 +2706,8 @@ paths:
                   value:
                     error: Webhook is not configured or is inactive
         "429": { $ref: "#/components/responses/RateLimited" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/key:
     x-zapclaw-fragment: mcp-rest
@@ -2602,6 +2735,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/AccountRestricted" }
         "429": { $ref: "#/components/responses/RateLimited" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
 
   /api/v1/send/contacts/{contact}:
     x-zapclaw-fragment: mcp-rest
@@ -2649,8 +2784,9 @@ paths:
         untrusted, capped at 60 characters. Every listed contact is recorded as
         an exposure of the key (and of its X-ZapClaw-Run), so sends from this
         key to other contacts are held or refused for 15 minutes;
-        exposure.sendsHeldUntil says until when. Messages held by the Free
-        plan forwarding hold are left out. Needs conversations:read; at most
+        exposure.sendsHeldUntil says until when. Messages held while the
+        account is paused at its allowance are left out. Needs
+        conversations:read; at most
         20 calls per hour per key (429 CAP_REACHED).
       security:
         - ApiKeyAuth: []
@@ -2688,8 +2824,9 @@ paths:
         carry sentBy whatsapp_app. Media is described, never downloaded. The
         call records an exposure to this contact with the returned message
         ids and counts toward the read caps (429 CAP_REACHED). The contact
-        gets no read receipt. Messages held by the Free plan forwarding hold
-        are left out. Needs conversations:read. A cursor issued for another
+        gets no read receipt. Messages held while the account is paused at
+        its allowance are left out. Needs conversations:read. A cursor issued
+        for another
         client or another contact answers 404.
       security:
         - ApiKeyAuth: []
@@ -2780,6 +2917,1917 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unreachable" }
 
+  /api/v1/admin/key:
+    get:
+      tags: [Admin API]
+      summary: "Describe the calling admin key"
+      operationId: adminGetKey
+      description: >
+        Needs no permission. Returns the calling key: its name, prefix,
+        permissions, expiry, IP list and the account it belongs to. Needs no
+        permission. Never returns the key text.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The key."
+          content:
+            application/json:
+              schema: { type: "object", properties: { key: { "$ref": "#/components/schemas/AdminKeyInfo" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/account:
+    get:
+      tags: [Admin API]
+      summary: "Describe the account"
+      operationId: adminGetAccount
+      description: >
+        Needs no permission. The organization, its plan and billing cycle, the
+        message retention in days, whether the DPA is accepted and its version,
+        the AI consent state, and whether connect links are enabled and the agency
+        terms accepted. Needs no permission.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The account."
+          content:
+            application/json:
+              schema: { type: "object", properties: { organization: { type: "object", properties: { id: { type: "string", format: "uuid" }, type: { type: "string", enum: ["agency", "personal"] }, name: { type: "string" } } }, plan: { type: "object", properties: { id: { type: "string" }, name: { type: "string" }, cycle: { type: "string" } } }, retentionDays: { type: "integer" }, dpa: { type: "object", properties: { accepted: { type: "boolean" }, version: { type: "string", nullable: true } } }, aiConsent: { type: "object", properties: { state: { type: "string" } } }, clientLinks: { type: "object", properties: { enabled: { type: "boolean" }, termsAccepted: { type: "boolean" } } } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/activity:
+    get:
+      tags: [Admin API]
+      summary: "List the account activity"
+      operationId: adminListActivity
+      description: >
+        Needs the permission `audit:read`. The account activity log, newest first,
+        as Settings, Activity shows it. Each event names who did it: for an admin
+        key, `actorKey` carries its kind, name and prefix. It lists changes only:
+        every call made with an admin key, reads included, is recorded separately and
+        kept for 90 days, and the owner or an admin sees it in Settings, Admin API, the
+        key, See this key's calls (time, method and path, the client the call named or
+        the whole account, the status code and the shortened network prefix of the
+        caller). Invalid filters answer 400 INVALID_FILTER.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminLimit" }
+        - { "$ref": "#/components/parameters/AdminCursor" }
+        - { name: "category", in: "query", schema: { type: "string" }, description: "An activity category, such as clients, api_keys or webhooks." }
+        - { name: "clientId", in: "query", schema: { type: "string", format: "uuid" } }
+        - { name: "actorType", in: "query", schema: { type: "string" } }
+        - { name: "actorKey", in: "query", schema: { type: "string", format: "uuid" }, description: "Only what this key did." }
+        - { name: "since", in: "query", schema: { type: "string", format: "date-time" } }
+        - { name: "until", in: "query", schema: { type: "string", format: "date-time" } }
+      responses:
+        "200":
+          description: "A page of events."
+          content:
+            application/json:
+              schema: { type: "object", properties: { events: { type: "array", items: { "$ref": "#/components/schemas/AdminActivityEvent" } }, nextCursor: { type: "string", nullable: true, description: "Opaque cursor for the next page, null on the last page." } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients:
+    get:
+      tags: [Admin API]
+      summary: "List clients"
+      operationId: adminListClients
+      description: >
+        Needs the permission `clients:read`. Lists the account's clients. A
+        personal account has one.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminLimit" }
+        - { "$ref": "#/components/parameters/AdminCursor" }
+        - { name: "status", in: "query", schema: { type: "string", enum: ["active", "archived", "suspended", "all"], default: "active" } }
+        - { name: "externalId", in: "query", schema: { type: "string" }, description: "Only the client with this id of yours." }
+      responses:
+        "200":
+          description: "A page of clients."
+          content:
+            application/json:
+              schema: { type: "object", properties: { clients: { type: "array", items: { "$ref": "#/components/schemas/AdminClient" } }, nextCursor: { type: "string", nullable: true, description: "Opaque cursor for the next page, null on the last page." } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    post:
+      tags: [Admin API]
+      summary: "Create a client"
+      operationId: adminCreateClient
+      description: >
+        Needs the permission `clients:write`. Creates a client. Idempotent by
+        `externalId`: a repeat with the same id answers 200 with the client and
+        `created: false`, whatever the client's status (check `status`; call reactivate for
+        an archived one). A name already used by an active client that has no
+        `externalId` answers 409 CLIENT_NAME_TAKEN with `clientId`. Agency
+        accounts only (403 AGENCY_ONLY). Past the clients the plan includes
+        and the seats already paid on the subscription, 402
+        `client_seat_required`: this call never charges, so a person adds the
+        client in the dashboard. Over the plan's clients, 403
+        `clients_limit_reached`. Limited to 60 per hour per key and 100 per 24
+        hours per account (429 CLIENT_DAILY_LIMIT, which carries
+        `retryAfterSeconds` and a `Retry-After` header).
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["name"], properties: { name: { type: "string", description: "The client's name.", maxLength: 120 }, externalId: { type: "string", description: "Your own id for the client: 1 to 128 characters of letters, digits and . _ : -, unique in the account.", pattern: "^[A-Za-z0-9._:-]{1,128}$" } } }
+      responses:
+        "200":
+          description: "The client of that `externalId`, nothing created."
+          content:
+            application/json:
+              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" }, created: { type: "boolean", enum: [false] } } }
+        "201":
+          description: "Created."
+          content:
+            application/json:
+              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" }, created: { type: "boolean", enum: [true] } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "402": { $ref: "#/components/responses/AdminSeatRequired" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/health:
+    get:
+      tags: [Admin API]
+      summary: "Health of every client"
+      operationId: adminClientsHealth
+      description: >
+        Needs the permission `clients:read`. The health table of every active
+        client, as the dashboard's Clients page shows it, with today's figures
+        counted for the local day that `tzOffsetMinutes` gives. Reads only
+        ZapClaw's own data: no call to Meta. The answer is kept for a short time;
+        `fresh=1` skips that copy.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { name: "tzOffsetMinutes", in: "query", required: false, schema: { type: "integer" }, description: "Minutes your local time is from UTC, as JavaScript's getTimezoneOffset gives them negated: 120 for UTC+2. Defaults to UTC." }
+        - { name: "fresh", in: "query", required: false, schema: { type: "string", enum: ["1", "true"] }, description: "Skips the short lived copy of the answer." }
+      responses:
+        "200":
+          description: "The health table."
+          content:
+            application/json:
+              schema: { type: "object", properties: { date: { type: "string", format: "date", description: "The local day the figures of today are counted for, as YYYY-MM-DD." }, clients: { type: "array", items: { type: "object" } } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}:
+    get:
+      tags: [Admin API]
+      summary: "Get a client"
+      operationId: adminGetClient
+      description: >
+        Needs the permission `clients:read`. A client with its number, key and
+        webhook counts.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      responses:
+        "200":
+          description: "The client."
+          content:
+            application/json:
+              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    patch:
+      tags: [Admin API]
+      summary: "Rename a client"
+      operationId: adminUpdateClient
+      description: >
+        Needs the permission `clients:write`. Changes the name and the
+        `externalId`. 409 CLIENT_NAME_TAKEN when another active client has the
+        name, with the `clientId` that holds it; 409 EXTERNAL_ID_TAKEN, with
+        `field: "externalId"`, when another client of the account already has
+        that id. A suspended or archived client answers 403 CLIENT_SUSPENDED or
+        CLIENT_ARCHIVED.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", properties: { name: { type: "string", maxLength: 120 }, externalId: { type: "string", pattern: "^[A-Za-z0-9._:-]{1,128}$" } } }
+      responses:
+        "200":
+          description: "The client."
+          content:
+            application/json:
+              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/archive:
+    post:
+      tags: [Admin API]
+      summary: "Archive a client"
+      operationId: adminArchiveClient
+      description: >
+        Needs the permission `clients:write`. Archives the client: its open
+        connect links are revoked and its keys stop. `confirm` must be the
+        client's name (400 CONFIRM_REQUIRED, CONFIRM_MISMATCH). The account's
+        only active client cannot be archived: 409 CLIENT_LAST_ACTIVE.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["confirm"], properties: { confirm: { type: "string", description: "The client's name." } } }
+      responses:
+        "200":
+          description: "Archived."
+          content:
+            application/json:
+              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" }, revokedLinks: { type: "integer" }, stoppedKeys: { type: "integer" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/reactivate:
+    post:
+      tags: [Admin API]
+      summary: "Reactivate a client"
+      operationId: adminReactivateClient
+      description: >
+        Needs the permission `clients:write`. Reactivates an archived client.
+        Works on an archived client. 402 `client_seat_required` when no paid seat
+        is free (this call never charges; a person adds the client in the
+        dashboard), 403 `clients_limit_reached` over the plan's clients, 409
+        CLIENT_SUSPENDED.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      responses:
+        "200":
+          description: "Reactivated."
+          content:
+            application/json:
+              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "402": { $ref: "#/components/responses/AdminSeatRequired" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/removal-preview:
+    get:
+      tags: [Admin API]
+      summary: "What archiving a client takes"
+      operationId: adminClientRemovalPreview
+      description: >
+        Needs the permission `clients:read`. The accounts, API keys and webhooks
+        archiving the client would take.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      responses:
+        "200":
+          description: "The preview."
+          content:
+            application/json:
+              schema: { type: "object", properties: { accounts: { type: "integer" }, apiKeys: { type: "integer" }, webhooks: { type: "integer" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/numbers:
+    get:
+      tags: [Admin API]
+      summary: "List a client's numbers"
+      operationId: adminListNumbers
+      description: >
+        Needs the permission `numbers:read`. The client's numbers with health,
+        limits and the WABA ID.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { name: "status", in: "query", schema: { type: "string", enum: ["active", "disconnected"] } }
+      responses:
+        "200":
+          description: "The numbers."
+          content:
+            application/json:
+              schema: { type: "object", properties: { numbers: { type: "array", items: { "$ref": "#/components/schemas/AdminNumber" } } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/numbers/{numberId}:
+    get:
+      tags: [Admin API]
+      summary: "Get a number"
+      operationId: adminGetNumber
+      description: >
+        Needs the permission `numbers:read`. 404 NUMBER_NOT_FOUND for a number of
+        another client or account.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminNumberId" }
+      responses:
+        "200":
+          description: "The number."
+          content:
+            application/json:
+              schema: { type: "object", properties: { number: { "$ref": "#/components/schemas/AdminNumber" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    patch:
+      tags: [Admin API]
+      summary: "Rename a number"
+      operationId: adminUpdateNumber
+      description: >
+        Needs the permission `numbers:write`. Sets the number's label: up to 120
+        characters, or `null` to clear it. Without `label` the answer is 400
+        INVALID_REQUEST.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminNumberId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["label"], properties: { label: { type: "string", maxLength: 120, nullable: true } } }
+      responses:
+        "200":
+          description: "The number."
+          content:
+            application/json:
+              schema: { type: "object", properties: { number: { "$ref": "#/components/schemas/AdminNumber" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    delete:
+      tags: [Admin API]
+      summary: "Delete a disconnected number's history"
+      operationId: adminDeleteNumber
+      description: >
+        Needs the permission `numbers:write`. Deletes the history of a
+        disconnected number. 409 NUMBER_CONNECTED while it is connected. `confirm`
+        must be the display number, sent in the body.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminNumberId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["confirm"], properties: { confirm: { type: "string", description: "The display number." } } }
+      responses:
+        "204":
+          description: "Deleted."
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/numbers/{numberId}/health-check:
+    post:
+      tags: [Admin API]
+      summary: "Ask Meta for the number's health now"
+      operationId: adminNumberHealthCheck
+      description: >
+        Needs the permission `numbers:write`. Reads the number's health from Meta
+        now and answers the number. Limited to 10 per 15 minutes per number (429
+        with `Retry-After`). Refusals: 409 NUMBER_RECONNECT_REQUIRED when the
+        number cannot be read until its connection to ZapClaw is renewed; 429 with
+        `retryAfterSeconds` when it was read from Meta a few minutes ago (this one
+        carries `error` and no `code`); 502 META_ERROR when Meta did not answer.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminNumberId" }
+      responses:
+        "200":
+          description: "The number with its new health."
+          content:
+            application/json:
+              schema: { type: "object", properties: { number: { "$ref": "#/components/schemas/AdminNumber" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { description: "NUMBER_RECONNECT_REQUIRED: the number cannot be read until its connection to ZapClaw is renewed.", content: { application/json: { schema: { $ref: "#/components/schemas/AdminError" } } } }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+        "502": { description: "META_ERROR: Meta did not answer the health read.", content: { application/json: { schema: { $ref: "#/components/schemas/AdminError" } } } }
+
+  /api/v1/admin/clients/{clientId}/numbers/{numberId}/problems/{code}/resolve:
+    post:
+      tags: [Admin API]
+      summary: "Mark a Meta problem solved"
+      operationId: adminResolveNumberProblem
+      description: >
+        Needs the permission `numbers:write`. Marks an open account problem of the
+        number solved.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminNumberId" }
+        - { "$ref": "#/components/parameters/AdminProblemCode" }
+      responses:
+        "200":
+          description: "The number."
+          content:
+            application/json:
+              schema: { type: "object", properties: { number: { "$ref": "#/components/schemas/AdminNumber" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/numbers/{numberId}/disconnect:
+    post:
+      tags: [Admin API]
+      summary: "Disconnect a number"
+      operationId: adminDisconnectNumber
+      description: >
+        Needs the permission `numbers:write`. `confirm` must be the number's
+        display number, or its Phone Number ID when it shows none (400
+        CONFIRM_REQUIRED, CONFIRM_MISMATCH). Disconnecting a number that is
+        disconnected already answers 200 with it and changes nothing. A number
+        that is neither connected nor disconnected answers 409
+        NUMBER_NOT_CONNECTED.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminNumberId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["confirm"], properties: { confirm: { type: "string", description: "The display number." } } }
+      responses:
+        "200":
+          description: "Disconnected."
+          content:
+            application/json:
+              schema: { type: "object", properties: { number: { "$ref": "#/components/schemas/AdminNumber" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/numbers/{numberId}/move:
+    post:
+      tags: [Admin API]
+      summary: "Move a number to another client"
+      operationId: adminMoveNumber
+      description: >
+        Needs the permission `numbers:write`. Moves the number to another client
+        of the same account. 404 for a number or client of another account.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminNumberId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["toClientId"], properties: { toClientId: { type: "string", format: "uuid" } } }
+      responses:
+        "200":
+          description: "The number."
+          content:
+            application/json:
+              schema: { type: "object", properties: { number: { "$ref": "#/components/schemas/AdminNumber" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/numbers/{numberId}/chatwoot-inbox:
+    get:
+      tags: [Admin API]
+      summary: "The request that creates the Chatwoot inbox"
+      operationId: adminChatwootInbox
+      description: >
+        Needs `numbers:read` and `webhooks:secret`. Returns the Chatwoot request
+        that creates this number's inbox, with every field filled in but
+        `api_key`, left as <ZAPCLAW_API_KEY>: put the client key there. The body
+        carries the webhook signing secret, hence the second permission. Your
+        system posts it to its own Chatwoot with its own token; ZapClaw never asks
+        for that token. 409 CHATWOOT_NOT_CONFIGURED when the client has no
+        Chatwoot webhook.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminNumberId" }
+        - { name: "chatwootAccountId", in: "query", required: true, schema: { type: "string" }, description: "The Chatwoot account id the inbox is created in." }
+        - { name: "inboxName", in: "query", schema: { type: "string" } }
+      responses:
+        "200":
+          description: "The request."
+          content:
+            application/json:
+              schema: { type: "object", properties: { request: { type: "object", properties: { method: { type: "string", enum: ["POST"] }, path: { type: "string", example: "/api/v1/accounts/3/inboxes" }, body: { type: "object" } } } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/numbers/{numberId}/chatwoot-contacts.csv:
+    get:
+      tags: [Admin API]
+      summary: "The contacts CSV for Chatwoot"
+      operationId: adminChatwootContactsCsv
+      description: >
+        Needs the permission `messages:read`. The CSV of the number's contacts
+        that the Chatwoot import uses. Keeps the limiter of the dashboard route.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminNumberId" }
+      responses:
+        "200":
+          description: "The CSV."
+          content:
+            text/csv:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/link-settings:
+    get:
+      tags: [Admin API]
+      summary: "How the agency appears on connect links"
+      operationId: adminGetLinkSettings
+      description: >
+        Needs the permission `links:read`. The agency name shown to clients, the
+        registered return address, whether the agency terms are accepted, and
+        whether links are enabled or blocked for the account.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The settings."
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/AdminLinkSettings" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    put:
+      tags: [Admin API]
+      summary: "Save how the agency appears"
+      operationId: adminPutLinkSettings
+      description: >
+        Needs the permission `links:write`. Saves the agency name and the one
+        registered return address. 409 TERMS_REQUIRED until the owner agrees to
+        the agency terms in the dashboard; 422 NAME_NOT_ALLOWED; 400
+        RETURN_URL_INVALID (https, no credentials, no fragment, a public host).
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["agencyDisplayName"], properties: { agencyDisplayName: { type: "string", description: "The name shown on the connect page." }, returnUrl: { type: "string", description: "The https address links may send the client back to.", format: "uri", nullable: true } } }
+      responses:
+        "200":
+          description: "The settings."
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/AdminLinkSettings" }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/links:
+    get:
+      tags: [Admin API]
+      summary: "List a client's connect links"
+      operationId: adminListLinks
+      description: >
+        Needs the permission `links:read`. The client's links.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      responses:
+        "200":
+          description: "The links."
+          content:
+            application/json:
+              schema: { type: "object", properties: { links: { type: "array", items: { "$ref": "#/components/schemas/AdminLink" } } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    post:
+      tags: [Admin API]
+      summary: "Create a connect link"
+      operationId: adminCreateLink
+      description: >
+        Needs the permission `links:write`. Creates a link for a number the client
+        will connect. `url` comes once, in this answer: ZapClaw keeps only its
+        hash. Send `Idempotency-Key`; a replay answers without the url and with
+        `secretShown: false`. The creator of the admin key is the link's creator.
+        When `sendEmail` was asked and the invite email was refused for a limit,
+        the link is created all the same and the answer carries `inviteRefused:
+        "INVITE_LIMIT_REACHED"` with `emailed: false`. Errors: 403
+        CLIENT_LINKS_BLOCKED (ZapClaw blocked connect links for the account), 403
+        EMAIL_NOT_VERIFIED (the owner's email is not confirmed), 409
+        SETUP_REQUIRED (the agency name is not set), 409 LINK_LIMIT_REACHED
+        (`limit` names the cap), 409 NUMBER_IN_ANOTHER_CLIENT (`clientId`,
+        `clientName`, `accountId` and `movable`), 409 LINK_EXISTS_FOR_NUMBER, 409
+        LINK_UNAVAILABLE (the client is archived), 403 `numbers_limit_reached`,
+        409 RETURN_URL_NOT_REGISTERED, 400 RETURN_URL_INVALID, 503
+        LINK_SERVICE_PAUSED, and the idempotency codes of the `Idempotency-Key`
+        header.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminIdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["expectedNumber", "clientDisplayName", "language"], properties: { expectedNumber: { type: "object", properties: { callingCode: { type: "string", example: "1" }, nationalNumber: { type: "string", example: "4155550142" } }, required: ["callingCode", "nationalNumber"] }, clientDisplayName: { type: "string", description: "The business name shown to the client." }, language: { type: "string", enum: ["en", "pt", "es"] }, sendEmail: { type: "boolean" }, clientEmail: { type: "string", format: "email" }, returnUrl: { type: "string", description: "Must equal the registered return address.", format: "uri" } } }
+      responses:
+        "201":
+          description: "Created."
+          content:
+            application/json:
+              schema: { type: "object", properties: { link: { "$ref": "#/components/schemas/AdminLink" }, url: { type: "string", description: "The connect link. Shown once.", format: "uri" }, emailed: { type: "boolean" }, inviteRefused: { type: "string", enum: ["INVITE_LIMIT_REACHED"], description: "Only when the invite email was asked for and refused for a limit. The link exists." }, secretShown: { type: "boolean", description: "false on an idempotent replay, which carries no url." } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "422": { $ref: "#/components/responses/AdminUnprocessable" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+        "503": { $ref: "#/components/responses/AdminUnavailable" }
+
+  /api/v1/admin/clients/{clientId}/links/{linkId}:
+    get:
+      tags: [Admin API]
+      summary: "Get a connect link"
+      operationId: adminGetLink
+      description: >
+        Needs the permission `links:read`. The link. `status` is waiting, opened_on_phone,
+        started, in_progress, needs_help, locked, connected, removed_by_client, revoked or
+        expired; `account` names the number once connected.
+        404 LINK_NOT_FOUND.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminLinkId" }
+      responses:
+        "200":
+          description: "The link."
+          content:
+            application/json:
+              schema: { type: "object", properties: { link: { "$ref": "#/components/schemas/AdminLink" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    patch:
+      tags: [Admin API]
+      summary: "Change the number a link takes"
+      operationId: adminUpdateLink
+      description: >
+        Needs the permission `links:write`. Changes the expected number of a link
+        that is still open. 409 LINK_NOT_OPEN when it is not, 409 LINK_BUSY while
+        the client is connecting through it right now, 409
+        LINK_EXISTS_FOR_NUMBER when the client has an open link for that number.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminLinkId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["expectedNumber"], properties: { expectedNumber: { type: "object", properties: { callingCode: { type: "string" }, nationalNumber: { type: "string" } } } } }
+      responses:
+        "200":
+          description: "The link."
+          content:
+            application/json:
+              schema: { type: "object", properties: { link: { "$ref": "#/components/schemas/AdminLink" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/links/{linkId}/events:
+    get:
+      tags: [Admin API]
+      summary: "A link's history"
+      operationId: adminListLinkEvents
+      description: >
+        Needs the permission `links:read`. What happened on the link: opened,
+        consented, used, expired, refused.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminLinkId" }
+      responses:
+        "200":
+          description: "The events."
+          content:
+            application/json:
+              schema: { type: "object", properties: { events: { type: "array", items: { type: "object" } } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/links/{linkId}/extend:
+    post:
+      tags: [Admin API]
+      summary: "Extend a link"
+      operationId: adminExtendLink
+      description: >
+        Needs the permission `links:write`. Extends the link's expiry. 409
+        LINK_NOT_EXTENDABLE when it can no longer be extended: create a new one.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminLinkId" }
+      responses:
+        "200":
+          description: "The link."
+          content:
+            application/json:
+              schema: { type: "object", properties: { link: { "$ref": "#/components/schemas/AdminLink" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/links/{linkId}/revoke:
+    post:
+      tags: [Admin API]
+      summary: "Cancel a link"
+      operationId: adminRevokeLink
+      description: >
+        Needs the permission `links:write`. Cancels the link; its URL stops
+        working. Cancelling a link that is cancelled already answers 200 with it.
+        409 LINK_NOT_OPEN for a link that was used, expired or locked.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminLinkId" }
+      responses:
+        "200":
+          description: "The link."
+          content:
+            application/json:
+              schema: { type: "object", properties: { link: { "$ref": "#/components/schemas/AdminLink" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/links/{linkId}/replace:
+    post:
+      tags: [Admin API]
+      summary: "Replace a link"
+      operationId: adminReplaceLink
+      description: >
+        Needs the permission `links:write`. Cancels the link and creates a new one
+        for the same number. The new `url` comes once; send `Idempotency-Key`, a
+        replay answers without it and with `secretShown: false`. 409
+        LINK_NOT_REPLACEABLE for a link that was used already; the other
+        refusals are those of creating a link.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminLinkId" }
+        - { "$ref": "#/components/parameters/AdminIdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", properties: { sendEmail: { type: "boolean" }, clientEmail: { type: "string", format: "email" } } }
+      responses:
+        "201":
+          description: "The new link."
+          content:
+            application/json:
+              schema: { type: "object", properties: { link: { "$ref": "#/components/schemas/AdminLink" }, url: { type: "string", description: "The new connect link. Shown once.", format: "uri" }, emailed: { type: "boolean" }, inviteRefused: { type: "string", enum: ["INVITE_LIMIT_REACHED"], description: "Only when the invite email was asked for and refused for a limit. The link exists." }, secretShown: { type: "boolean" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "422": { $ref: "#/components/responses/AdminUnprocessable" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+        "503": { $ref: "#/components/responses/AdminUnavailable" }
+
+  /api/v1/admin/clients/{clientId}/keys:
+    get:
+      tags: [Admin API]
+      summary: "List a client's API keys"
+      operationId: adminListClientKeys
+      description: >
+        Needs the permission `keys:read`. The client's `zc_live_` keys. Never the
+        key text.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      responses:
+        "200":
+          description: "The keys."
+          content:
+            application/json:
+              schema: { type: "object", properties: { keys: { type: "array", items: { "$ref": "#/components/schemas/AdminClientKey" } } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    post:
+      tags: [Admin API]
+      summary: "Create a client API key"
+      operationId: adminCreateClientKey
+      description: >
+        Needs the permission `keys:write`. Creates a `zc_live_` key for the
+        client. `key` comes once. Send `Idempotency-Key`; a replay answers without
+        the key and with `secretShown: false`. 403 `api_keys_limit_reached` when
+        the plan's key allowance is reached; 429 after 60 per hour per key. The
+        `Idempotency-Key` refusals are 400 IDEMPOTENCY_KEY_INVALID, 409
+        IDEMPOTENCY_IN_PROGRESS, 422 IDEMPOTENCY_KEY_REUSED and 503
+        IDEMPOTENCY_UNAVAILABLE.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminIdempotencyKey" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["name"], properties: { name: { type: "string", maxLength: 80 } } }
+      responses:
+        "201":
+          description: "Created."
+          content:
+            application/json:
+              schema: { type: "object", properties: { apiKey: { "$ref": "#/components/schemas/AdminClientKey" }, key: { type: "string", description: "The key. Shown once." }, secretShown: { type: "boolean" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "422": { $ref: "#/components/responses/AdminUnprocessable" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+        "503": { $ref: "#/components/responses/AdminUnavailable" }
+
+  /api/v1/admin/clients/{clientId}/keys/{keyId}/revoke:
+    post:
+      tags: [Admin API]
+      summary: "Revoke a client API key"
+      operationId: adminRevokeClientKey
+      description: >
+        Needs the permission `keys:write`. 404 KEY_NOT_FOUND for an unknown key
+        and for the id of an admin key, which this route never finds.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminKeyId" }
+      responses:
+        "200":
+          description: "Revoked."
+          content:
+            application/json:
+              schema: { type: "object", properties: { apiKey: { "$ref": "#/components/schemas/AdminClientKey" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/webhooks:
+    get:
+      tags: [Admin API]
+      summary: "List a client's webhooks"
+      operationId: adminListWebhooks
+      description: >
+        Needs the permission `webhooks:read`. The two destinations without their
+        secret, each with `secretPreview`.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      responses:
+        "200":
+          description: "The webhooks."
+          content:
+            application/json:
+              schema: { type: "object", properties: { webhooks: { type: "array", items: { "$ref": "#/components/schemas/AdminWebhook" } } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/webhooks/{mode}:
+    put:
+      tags: [Admin API]
+      summary: "Save a webhook"
+      operationId: adminPutWebhook
+      description: >
+        Needs the permission `webhooks:write`. Creates or updates the destination.
+        The URL is checked on save and on every delivery: https, public host. When
+        this call creates it, `secret` comes in the answer, only if the key holds
+        `webhooks:secret`.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminWebhookMode" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["url"], properties: { url: { type: "string", format: "uri" }, events: { type: "array", items: { type: "string" } }, isActive: { type: "boolean" } } }
+      responses:
+        "200":
+          description: "Saved."
+          content:
+            application/json:
+              schema: { type: "object", properties: { webhook: { "$ref": "#/components/schemas/AdminWebhook" }, secret: { type: "string", description: "The signing secret, only on creation and with webhooks:secret. Shown once here." } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    patch:
+      tags: [Admin API]
+      summary: "Switch or hold a webhook"
+      operationId: adminPatchWebhook
+      description: >
+        Needs the permission `webhooks:write`. Turns the destination on or off,
+        and chooses whether off keeps the events (`hold`).
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminWebhookMode" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["isActive"], properties: { isActive: { type: "boolean" }, hold: { type: "boolean" } } }
+      responses:
+        "200":
+          description: "Saved."
+          content:
+            application/json:
+              schema: { type: "object", properties: { webhook: { "$ref": "#/components/schemas/AdminWebhook" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    delete:
+      tags: [Admin API]
+      summary: "Delete a webhook"
+      operationId: adminDeleteWebhook
+      description: >
+        Needs the permission `webhooks:write`. Deletes the destination.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminWebhookMode" }
+      responses:
+        "204":
+          description: "Deleted."
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/webhooks/{mode}/secret:
+    get:
+      tags: [Admin API]
+      summary: "Read a webhook's signing secret"
+      operationId: adminGetWebhookSecret
+      description: >
+        Needs the permission `webhooks:secret`. The only way to read the secret
+        again. Every read is recorded in the activity log as webhook.secret_read,
+        and the secret is served only once that row is written: if the write
+        fails the answer is 500 and carries no secret. The answer is sent with
+        `Cache-Control: no-store`. Limited to 30 per 15 minutes per key.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminWebhookMode" }
+      responses:
+        "200":
+          description: "The secret."
+          content:
+            application/json:
+              schema: { type: "object", properties: { secret: { type: "string" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/webhooks/{mode}/rotate-secret:
+    post:
+      tags: [Admin API]
+      summary: "Rotate a webhook's signing secret"
+      operationId: adminRotateWebhookSecret
+      description: >
+        Needs the permission `webhooks:write`. Signatures use the new secret from
+        this call. `secret` is in the answer only when the key holds
+        `webhooks:secret`.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminWebhookMode" }
+      responses:
+        "200":
+          description: "Rotated."
+          content:
+            application/json:
+              schema: { type: "object", properties: { webhook: { "$ref": "#/components/schemas/AdminWebhook" }, secret: { type: "string" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/webhooks/{mode}/test:
+    post:
+      tags: [Admin API]
+      summary: "Send a signed test"
+      operationId: adminTestWebhook
+      description: >
+        Needs the permission `webhooks:write`. Sends a signed test to the
+        destination and answers what came back as `lastTest`, whatever it was: a
+        destination that refused or did not answer is a 200 with `ok: false`. For
+        Chatwoot, `phoneNumberId` (digits only) picks the number's inbox; it
+        answers 404 PHONE_NUMBER_NOT_FOUND when the client has no such live
+        number, and 400 INVALID_REQUEST when it is sent for a native
+        destination. 404 without a code when no webhook is set for the mode.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminWebhookMode" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", properties: { phoneNumberId: { type: "string" } } }
+      responses:
+        "200":
+          description: "The result."
+          content:
+            application/json:
+              schema: { type: "object", properties: { lastTest: { type: "object", description: "What the test came to.", properties: { ok: { type: "boolean", description: "True when the destination answered with a 2xx." }, status: { type: "integer", nullable: true, description: "The HTTP status it answered; null when it never answered." }, body: { type: "string", nullable: true, description: "The start of what it answered, or a text saying why nothing was sent." }, reason: { type: "string", nullable: true, description: "The failure in one word; null on success." }, failureCode: { type: "string", nullable: true, description: "Why no answer came, when none did: for example connect_timeout, tls_timeout, connection_reset." }, failureRawCode: { type: "string", nullable: true, description: "The raw error code behind failureCode." }, durationMs: { type: "integer", nullable: true, description: "Milliseconds the destination took to answer; null when it never did." }, signatureEnforced: { type: "boolean", nullable: true, description: "Chatwoot, with phoneNumberId only: whether the inbox refuses a request with a wrong signature." } } } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/webhooks/{mode}/retry:
+    post:
+      tags: [Admin API]
+      summary: "Try a stopped webhook now"
+      operationId: adminRetryWebhook
+      description: >
+        Needs the permission `webhooks:write`. Tries the destination now, as the
+        dashboard's Try now, and answers the webhook with `result`, what the
+        attempt came to (`ok`, `status`, `body`, `failureCode`, `failureRawCode`).
+        `result` is null when the destination was not stopped, so nothing was
+        tried. 409 WEBHOOK_INACTIVE when you switched delivery off, 409
+        WEBHOOK_ON_HOLD when you paused it keeping events (resume it first), 429
+        RETRY_TOO_SOON when another attempt ran seconds ago.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminWebhookMode" }
+      responses:
+        "200":
+          description: "The webhook."
+          content:
+            application/json:
+              schema: { type: "object", properties: { webhook: { allOf: [{ "$ref": "#/components/schemas/AdminWebhook" }], nullable: true }, result: { type: "object", nullable: true, properties: { ok: { type: "boolean" }, status: { type: "integer", nullable: true }, body: { type: "string", nullable: true }, failureCode: { type: "string", nullable: true }, failureRawCode: { type: "string", nullable: true } } } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/webhooks/chatwoot/check:
+    post:
+      tags: [Admin API]
+      summary: "Check a Chatwoot address"
+      operationId: adminCheckChatwoot
+      description: >
+        Needs the permission `webhooks:write`. Checks that the address answers
+        like a Chatwoot. Reads only the origin.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["url"], properties: { url: { type: "string", format: "uri" } } }
+      responses:
+        "200":
+          description: "The check."
+          content:
+            application/json:
+              schema: { type: "object", properties: { check: { type: "object" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/deliveries:
+    get:
+      tags: [Admin API]
+      summary: "List a client's webhook deliveries"
+      operationId: adminListDeliveries
+      description: >
+        Needs the permission `webhooks:read`. Takes the filters and answers as
+        `GET /api/v1/webhook/deliveries`.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      responses:
+        "200":
+          description: "The deliveries, as the public route."
+          content:
+            application/json:
+              schema: { type: "object" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/deliveries/redeliver:
+    post:
+      tags: [Admin API]
+      summary: "Resend deliveries in bulk"
+      operationId: adminRedeliverDeliveries
+      description: >
+        Needs the permission `webhooks:write`. Takes the body and answers as `POST
+        /api/v1/webhook/deliveries/redeliver`: 202 with `queued`,
+        `skippedOnHold` and `skippedNotStored`; 400 INVALID_REQUEST without ids
+        or a valid status.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", properties: {} }
+      responses:
+        "202":
+          description: "Queued, as the public route."
+          content:
+            application/json:
+              schema: { type: "object", properties: { queued: { type: "integer" }, skippedOnHold: { type: "integer" }, skippedNotStored: { type: "integer" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/deliveries/{deliveryId}:
+    get:
+      tags: [Admin API]
+      summary: "Get a webhook delivery"
+      operationId: adminGetDelivery
+      description: >
+        Needs the permission `webhooks:read`. Answers as `GET
+        /api/v1/webhook/deliveries/{id}`. 404 DELIVERY_NOT_FOUND for a delivery that is
+        not the client's.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminDeliveryId" }
+      responses:
+        "200":
+          description: "The delivery, as the public route."
+          content:
+            application/json:
+              schema: { type: "object" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/deliveries/{deliveryId}/redeliver:
+    post:
+      tags: [Admin API]
+      summary: "Resend one delivery"
+      operationId: adminRedeliverDelivery
+      description: >
+        Needs the permission `webhooks:write`. Answers as `POST
+        /api/v1/webhook/deliveries/{id}/redeliver`: 202 with the new
+        `deliveryId`. 409 WEBHOOK_ON_HOLD, 409 ACCOUNT_EVENT_NOT_FOR_CHATWOOT, 409
+        CONTENT_NOT_STORED; 409 without a code when the webhook is switched off. 404
+        DELIVERY_NOT_FOUND for a delivery that is not the client's.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminDeliveryId" }
+      responses:
+        "202":
+          description: "Queued, as the public route."
+          content:
+            application/json:
+              schema: { type: "object", properties: { deliveryId: { type: "string", format: "uuid", description: "The new delivery." } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/templates/sync:
+    post:
+      tags: [Admin API]
+      summary: "Sync a client's templates"
+      operationId: adminSyncTemplates
+      description: >
+        Needs the permission `templates:write`. Syncs the client's templates with
+        Meta. A template whose name is longer than 255 characters cannot be
+        stored: it is left out and the rest are synced, and the answer carries
+        `skipped`, how many were left out. `skipped` is absent when none was.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      responses:
+        "200":
+          description: "Synced."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  synced: { type: integer, description: "Templates stored." }
+                  total: { type: integer, description: "Templates Meta returned." }
+                  skipped:
+                    type: integer
+                    description: "Templates left out because their name is longer than 255 characters. Present only when at least one was."
+              example: { synced: 12, total: 12 }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/stats:
+    get:
+      tags: [Admin API]
+      summary: "A client's statistics"
+      operationId: adminClientStats
+      description: >
+        Needs the permission `usage:read`. The client's message statistics for a
+        period.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { name: "period", in: "query", schema: { type: "string" } }
+      responses:
+        "200":
+          description: "The statistics."
+          content:
+            application/json:
+              schema: { type: "object" }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/api-requests:
+    get:
+      tags: [Admin API]
+      summary: "A client's API call log"
+      operationId: adminClientApiRequests
+      description: >
+        Needs the permission `usage:read`. The calls made with the client's keys
+        and with an admin key naming the client.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+        - { "$ref": "#/components/parameters/AdminLimit" }
+        - { "$ref": "#/components/parameters/AdminCursor" }
+      responses:
+        "200":
+          description: "The calls."
+          content:
+            application/json:
+              schema: { type: "object" }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/usage/clients:
+    get:
+      tags: [Admin API]
+      summary: "Usage per client"
+      operationId: adminUsageClients
+      description: >
+        Needs the permission `usage:read`. Messages used per client in the current
+        period.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "Usage per client."
+          content:
+            application/json:
+              schema: { type: "object" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/usage/limits:
+    get:
+      tags: [Admin API]
+      summary: "Usage limits of the clients"
+      operationId: adminUsageLimits
+      description: >
+        Needs the permission `usage:read`. Agency accounts only. Every active and
+        suspended client's messages in the open cycle and its limit, as the Clients
+        page of the dashboard shows them. `limit` is null for a client without
+        one. While the limits are switched off for the platform the answer is
+        `enabled: false` with no clients.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The limits."
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/AdminUsageLimits" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/clients/{clientId}/usage-limit:
+    get:
+      tags: [Admin API]
+      summary: "A client's usage limit"
+      operationId: adminGetClientUsageLimit
+      description: >
+        Needs the permission `usage:read`. Agency accounts only. The client's
+        limit, its alerts and addresses, its usage in the open cycle and the alerts
+        sent in it. `limit` and `status` are null for a client without a limit.
+        Works on a client of any status. 404 with `error: "Route not found"` while
+        the limits are switched off for the platform.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      responses:
+        "200":
+          description: "The setting."
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/AdminClientUsageLimit" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    put:
+      tags: [Admin API]
+      summary: "Save a client's usage limit"
+      operationId: adminPutClientUsageLimit
+      description: >
+        Needs the permission `clients:write`. Agency accounts only. Saves the whole
+        setting at once and answers with the body of the GET. 403 CLIENT_ARCHIVED
+        for an archived client (a suspended one can be edited). 400 with
+        LIMIT_INVALID (not a whole number from 1 to 10000000), ALERTS_INVALID (more
+        than 5, a percent that is not a whole number from 1 to 500, or an alert for
+        nobody), ALERT_PERCENT_DUPLICATE, LANGUAGE_INVALID, RECIPIENT_INVALID
+        (`field` is the address), RECIPIENTS_TOO_MANY (more than 5),
+        CLIENT_ALERT_WITHOUT_RECIPIENT (a client alert with no address that can
+        receive it), or INVALID_REQUEST with `field` `blocksSends` or
+        `recipients`. A refusal that names no field gets the field of its rule.
+        Written to the activity log under the key's name. 404 with
+        `error: "Route not found"` while the limits are switched off for the
+        platform.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { "$ref": "#/components/schemas/AdminUsageLimitInput" }
+      responses:
+        "200":
+          description: "Saved."
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/AdminClientUsageLimit" }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    delete:
+      tags: [Admin API]
+      summary: "Remove a client's usage limit"
+      operationId: adminDeleteClientUsageLimit
+      description: >
+        Needs the permission `clients:write`. Agency accounts only. Removes the
+        limit, its alerts and the client's addresses; the alerts already sent stay
+        on record. 204 also when the client had no limit, and on a client of any
+        status. Written to the activity log under the key's name. 404 with
+        `error: "Route not found"` while the limits are switched off for the
+        platform.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminClientId" }
+      responses:
+        "204":
+          description: "Removed."
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/billing:
+    get:
+      tags: [Admin API]
+      summary: "The plan"
+      operationId: adminGetBilling
+      description: >
+        Needs the permission `billing:read`. The account's plan and billing state.
+        Billing is read only: changing the plan, buying credit and every payment
+        stay in the dashboard, and no admin key gets a Stripe link.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The plan."
+          content:
+            application/json:
+              schema: { type: "object" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/billing/plans:
+    get:
+      tags: [Admin API]
+      summary: "The plans"
+      operationId: adminListPlans
+      description: >
+        Needs the permission `billing:read`. The plans the account can choose
+        from.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The plans."
+          content:
+            application/json:
+              schema: { type: "object" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/billing/plans/{planId}/preflight:
+    get:
+      tags: [Admin API]
+      summary: "What changing to a plan would do"
+      operationId: adminPlanPreflight
+      description: >
+        Needs the permission `billing:read`. Reads only: changing the plan stays
+        in the dashboard.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminPlanId" }
+      responses:
+        "200":
+          description: "The preflight."
+          content:
+            application/json:
+              schema: { type: "object" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/billing/invoices:
+    get:
+      tags: [Admin API]
+      summary: "Invoices"
+      operationId: adminListInvoices
+      description: >
+        Needs the permission `billing:read`. The account's invoices and service
+        invoices.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The invoices."
+          content:
+            application/json:
+              schema: { type: "object" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/billing/credit:
+    get:
+      tags: [Admin API]
+      summary: "The prepaid ledger"
+      operationId: adminGetCredit
+      description: >
+        Needs the permission `billing:read`. The prepaid credit balance and its
+        ledger.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The ledger."
+          content:
+            application/json:
+              schema: { type: "object" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/event-endpoint:
+    get:
+      tags: [Admin API]
+      summary: "The account events webhook"
+      operationId: adminGetEventEndpoint
+      description: >
+        Needs the permission `webhooks:read`. One endpoint per account, https
+        only, signed with its own secret. `endpoint` is null before one is saved.
+        The events are listed in AccountEvent. `enabled` is false while the Admin
+        API is switched off for the platform, and nothing is sent then.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The endpoint."
+          content:
+            application/json:
+              schema: { type: "object", properties: { enabled: { type: "boolean" }, events: { type: "array", items: { type: "string" } }, endpoint: { allOf: [{ "$ref": "#/components/schemas/AdminEventEndpoint" }], nullable: true } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    put:
+      tags: [Admin API]
+      summary: "Save the account events webhook"
+      operationId: adminPutEventEndpoint
+      description: >
+        Needs the permission `webhooks:write`. Creates or updates the endpoint.
+        `secret` is in the answer when this call creates it, only if the key holds
+        `webhooks:secret`. 400 INVALID_REQUEST with `field` `url` (not an https
+        address, or a user name or password in it, or not a public host),
+        `events` (empty, or a name that is not an account event) or `isActive`.
+        A new address, or switching the endpoint on again, lifts a pause.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["url", "events"], properties: { url: { type: "string", format: "uri" }, events: { type: "array", items: { type: "string" } }, isActive: { type: "boolean" } } }
+      responses:
+        "200":
+          description: "Saved."
+          content:
+            application/json:
+              schema: { type: "object", properties: { endpoint: { "$ref": "#/components/schemas/AdminEventEndpoint" }, secret: { type: "string" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+    delete:
+      tags: [Admin API]
+      summary: "Delete the account events webhook"
+      operationId: adminDeleteEventEndpoint
+      description: >
+        Needs the permission `webhooks:write`. Deletes the endpoint.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "204":
+          description: "Deleted."
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/event-endpoint/secret:
+    get:
+      tags: [Admin API]
+      summary: "Read the account events secret"
+      operationId: adminGetEventEndpointSecret
+      description: >
+        Needs the permission `webhooks:secret`. Audited as webhook.secret_read,
+        and served only once that row is written (500 and no secret when the write
+        fails); sent with `Cache-Control: no-store`.
+        404 EVENT_ENDPOINT_NOT_FOUND before an endpoint is saved. 409
+        SECRET_UNREADABLE when the stored secret cannot be opened: rotate it.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The secret."
+          content:
+            application/json:
+              schema: { type: "object", properties: { secret: { type: "string" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/event-endpoint/rotate-secret:
+    post:
+      tags: [Admin API]
+      summary: "Rotate the account events secret"
+      operationId: adminRotateEventEndpointSecret
+      description: >
+        Needs the permission `webhooks:write`. Rotates the secret: the old one
+        stops signing at once. `secret` is in the answer only if the key holds
+        `webhooks:secret`. 404 EVENT_ENDPOINT_NOT_FOUND before an endpoint is
+        saved.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "Rotated."
+          content:
+            application/json:
+              schema: { type: "object", properties: { endpoint: { "$ref": "#/components/schemas/AdminEventEndpoint" }, secret: { type: "string" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/event-endpoint/test:
+    post:
+      tags: [Admin API]
+      summary: "Send a test event"
+      operationId: adminTestEventEndpoint
+      description: >
+        Needs the permission `webhooks:write`. Sends a signed test event, at
+        once, with one attempt and no retry, and answers the delivery. The event
+        is named `test`, is not one of the ten account events, needs no
+        subscription, and its `data` is `{ "message": "This is a test event from
+        ZapClaw." }`. A failed test is a 200 with the delivery's `status` failed.
+        404 EVENT_ENDPOINT_NOT_FOUND before an endpoint is saved.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The delivery."
+          content:
+            application/json:
+              schema: { type: "object", properties: { delivery: { "$ref": "#/components/schemas/AdminEventDelivery" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/event-deliveries:
+    get:
+      tags: [Admin API]
+      summary: "List account event deliveries"
+      operationId: adminListEventDeliveries
+      description: >
+        Needs the permission `webhooks:read`. Every attempt is logged and kept 30
+        days.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminLimit" }
+        - { "$ref": "#/components/parameters/AdminCursor" }
+      responses:
+        "200":
+          description: "A page of deliveries."
+          content:
+            application/json:
+              schema: { type: "object", properties: { deliveries: { type: "array", items: { "$ref": "#/components/schemas/AdminEventDelivery" } }, nextCursor: { type: "string", nullable: true, description: "Opaque cursor for the next page, null on the last page." } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/event-deliveries/{deliveryId}:
+    get:
+      tags: [Admin API]
+      summary: "Get an account event delivery"
+      operationId: adminGetEventDelivery
+      description: >
+        Needs the permission `webhooks:read`. One delivery. 404
+        EVENT_DELIVERY_NOT_FOUND for an id that is not one of this account's.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminDeliveryId" }
+      responses:
+        "200":
+          description: "The delivery."
+          content:
+            application/json:
+              schema: { type: "object", properties: { delivery: { "$ref": "#/components/schemas/AdminEventDelivery" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/event-deliveries/{deliveryId}/redeliver:
+    post:
+      tags: [Admin API]
+      summary: "Resend an account event"
+      operationId: adminRedeliverEventDelivery
+      description: >
+        Needs the permission `webhooks:write`. Sends the event again, with the
+        same body and id, one attempt, answered at once. It works on a paused or
+        switched off endpoint. A successful resend records success; a failed one never
+        downgrades a delivery that is already success nor cancels the retries of one that
+        is retrying, and the answer is then the delivery as stored. A resend that races
+        a scheduled retry can reach the endpoint twice with the same id: deduplicate on
+        it. 404 EVENT_DELIVERY_NOT_FOUND for an id that is not
+        one of this account's.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { "$ref": "#/components/parameters/AdminDeliveryId" }
+      responses:
+        "200":
+          description: "The delivery."
+          content:
+            application/json:
+              schema: { type: "object", properties: { delivery: { "$ref": "#/components/schemas/AdminEventDelivery" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
 components:
   headers:
     RequestId:
@@ -2823,6 +4871,21 @@ components:
         as Authorization: Bearer. Standard keys keep using X-API-Key. An agent
         key in the query string (?access_token=) is refused with 401
         KEY_IN_URL and flagged as exposed.
+
+    AdminKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: >
+        An admin key: zc_admin_ followed by 43 random characters, created by
+        the owner or an admin of the account in Settings, Admin API, and shown
+        once. It belongs to the account, not to one client, and holds the
+        permissions ticked when it was created (18 permissions in 8 areas).
+        It opens the routes under /api/v1/admin and the public routes marked
+        with the X-Client-Id header, and may also be sent as Authorization:
+        Bearer. In the query string it is refused with 401 KEY_IN_URL and
+        flagged as exposed. An AI agent must use an agent key or an OAuth
+        grant, never an admin key.
 
   parameters:
     IdempotencyKey:
@@ -2980,6 +5043,92 @@ components:
       schema: { type: string, enum: [MARKETING, UTILITY, AUTHENTICATION] }
       description: Only this category.
 
+    AdminClientId:
+      name: clientId
+      in: path
+      required: true
+      schema: { type: "string", format: "uuid" }
+      description: >
+        A client of the account. An id of another account answers 404
+        CLIENT_NOT_FOUND.
+    AdminNumberId:
+      name: numberId
+      in: path
+      required: true
+      schema: { type: "string", format: "uuid" }
+      description: >
+        A number of the account.
+    AdminLinkId:
+      name: linkId
+      in: path
+      required: true
+      schema: { type: "string", format: "uuid" }
+    AdminKeyId:
+      name: keyId
+      in: path
+      required: true
+      schema: { type: "string", format: "uuid" }
+    AdminWebhookMode:
+      name: mode
+      in: path
+      required: true
+      schema: { type: "string", enum: ["native", "chatwoot"] }
+      description: >
+        The destination: the native webhook or Chatwoot.
+    AdminProblemCode:
+      name: code
+      in: path
+      required: true
+      schema: { type: "string" }
+      description: >
+        The ZapClaw code of an open account problem, such as
+        BUSINESS_PAYMENT_ISSUE.
+    AdminDeliveryId:
+      name: deliveryId
+      in: path
+      required: true
+      schema: { type: "string", format: "uuid" }
+    AdminPlanId:
+      name: planId
+      in: path
+      required: true
+      schema: { type: "string" }
+    AdminIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, maxLength: 255 }
+      description: >
+        A value you choose that identifies this create. Repeating the same
+        request with the same key inside 10 minutes answers the first result
+        again, without its secret, with `secretShown: false` and an
+        `Idempotency-Replayed: true` header. The same key with another request is
+        422 IDEMPOTENCY_KEY_REUSED; while the first call still runs it is 409
+        IDEMPOTENCY_IN_PROGRESS. Only a 2xx answer is kept: a refusal is judged
+        again on the retry. A lost answer means revoke and create again.
+    AdminLimit:
+      name: limit
+      in: query
+      schema: { type: "integer", minimum: 1, maximum: 100, default: 50 }
+    AdminCursor:
+      name: cursor
+      in: query
+      schema: { type: "string" }
+      description: >
+        The nextCursor of the previous page. Opaque.
+    XClientId:
+      name: X-Client-Id
+      in: header
+      required: false
+      schema: { type: "string", format: "uuid" }
+      description: >
+        The client an admin key (zc_admin_) acts on. Ignored for a client key or
+        an AI agent key. A personal account may leave it out; an agency with more
+        than one client gets 400 CLIENT_REQUIRED without it. A client of another
+        account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED
+        and an archived one 403 CLIENT_ARCHIVED. The permission the admin key
+        needs is named under Admin API in the description of the operation.
+
   schemas:
     Message:
       type: object
@@ -3109,8 +5258,10 @@ components:
             The number's open account problems, oldest first, and an empty
             array when it has none. A problem is a Meta refusal that only the
             number's owner can fix at Meta, learned from the sends Meta refused
-            with one of seven codes, at once or later in a failed
-            message.status, from the API, the dashboard or the Chatwoot
+            with one of eight codes, at once or later in a failed
+            message.status (SEND_PERMISSION_DENIED only at once, since a status
+            carries no subcode, or from Meta refusing the Coexistence sync of a
+            connect with code 10), from the API, the dashboard or the Chatwoot
             compatible routes. It is kept per kind of message, and per country
             for COUNTRY_RESTRICTED. It closes only on evidence: a message of
             the same kind, created after the last refusal, that Meta reports
@@ -3153,6 +5304,13 @@ components:
           type: string
           nullable: true
           description: A code of errors.json when canSend is false (for example NUMBER_RESTRICTED), else null.
+        wabaId:
+          type: string
+          description: >
+            The ID of the WhatsApp Business Account the number belongs to. It
+            is the business_account_id of a Chatwoot inbox. Added after the
+            fields above; nothing was renamed or removed. See
+            https://zapclaw.app/docs.html#list-numbers.
 
     AccountProblem:
       type: object
@@ -3172,8 +5330,10 @@ components:
             BUSINESS_PAYMENT_ISSUE (131042), ACCOUNT_LOCKED (131031),
             POLICY_BLOCKED (368), DISPLAY_NAME_NOT_APPROVED (131037),
             TEMPLATE_CLASSIFICATION_LIMITED (131064), NUMBER_QUALITY_LIMITED
-            (131048) or COUNTRY_RESTRICTED (130497). Treat a code you do not
-            know by its `severity` and `helpUrl`.
+            (131048), COUNTRY_RESTRICTED (130497) or SEND_PERMISSION_DENIED
+            (10), which is code 10 with subcode 2593184 on a send, or code 10
+            on the Coexistence sync of a connect. Treat a code you
+            do not know by its `severity` and `helpUrl`.
           example: BUSINESS_PAYMENT_ISSUE
         messageKind:
           type: string
@@ -3236,7 +5396,9 @@ components:
             Meta's overall status. AVAILABLE: Meta lets the number send.
             LIMITED: it can send, with the limits Meta explains in
             `additionalInfo`. BLOCKED: Meta refuses its messages, for the
-            `errors` it gives.
+            `errors` it gives. LIMITED is not a failure: Meta also reads
+            LIMITED while the business's messaging limit is not raised yet.
+            See `messagingLimit`.
           example: LIMITED
         checkedAt:
           type: string
@@ -3246,6 +5408,17 @@ components:
           type: array
           description: The parts Meta reports on, each with its own status.
           items: { $ref: "#/components/schemas/NumberHealthEntity" }
+        messagingLimit:
+          type: integer
+          nullable: true
+          description: >
+            How many unique WhatsApp users the business can reach with
+            templates outside a customer service window in a moving 24 hours
+            (Meta's `whatsapp_business_manager_messaging_limit`, for example
+            250 for TIER_250 and 2000 for TIER_2K). Replies inside the window
+            are not counted. `null` when the limit is unlimited or Meta gave
+            none.
+          example: 250
 
     NumberHealthEntity:
       type: object
@@ -3388,7 +5561,7 @@ components:
       type: object
       description: >
         The current billing period's message usage. No field carries money.
-      required: [period, plan, messages, included, state, enforcementEnabled, forwardingHold]
+      required: [period, plan, messages, included, state, enforcementEnabled, balancePause]
       properties:
         period:
           type: object
@@ -3437,13 +5610,22 @@ components:
             `enforcementEnabled` is false.
 
             - `ok`: under the included messages.
-            - `overage`: over them on a paid plan; the excess is billed from
-              the prepaid balance and sending goes on.
-            - `blocked`: over them on a plan that does not bill overage (the
-              free plan); sends answer 402 `message_quota_exceeded`.
-            - `blocked_balance`: over them on a paid plan whose prepaid balance
-              is used up; sends answer 402 `credit_balance_depleted` until
-              credit is added.
+            - `overage`: at or over them on a paid plan with prepaid credit
+              left; the excess is paid from that credit, and sending and
+              receiving go on.
+            - `blocked`: at or over them on a plan that sells no extra
+              messages (the free plan); sends answer 402
+              `message_quota_exceeded` and what the numbers receive is held,
+              until the account subscribes or the next period begins.
+              `balancePause` says so, with `cause` `plan_limit`.
+            - `blocked_balance`: at or over them on a paid plan whose prepaid
+              credit is used up; sends answer 402 `credit_balance_depleted`
+              and what the numbers receive is held, until credit is added or
+              the next period begins. `balancePause` says so, with `cause`
+              `no_credit`. On an account whose paid subscription ended during
+              the period, the same state comes with `cause` `plan_limit`: no
+              credit can be added, and the pause ends when the account
+              subscribes or the next period begins.
             - `unmetered`: the plan has no message limit, and `included` is
               null. Only an older or special plan has none.
         enforcementEnabled:
@@ -3451,33 +5633,54 @@ components:
           description: >
             Whether sends over the limit are refused right now. While false
             nothing is refused, whatever `state` says.
-        forwardingHold:
+        balancePause:
           type: object
-          description: The free plan hold of this period. Always `none` on a paid plan.
+          description: >
+            Whether the account is paused at its allowance (it used the
+            messages its plan includes and has nothing to pay for more), why,
+            since when, and how many messages of the key's client wait in the
+            queue. The pause is the state of the whole account. Always
+            present.
+          required: [active, cause, since, heldMessages]
           properties:
-            status:
-              type: string
-              enum: [none, upcoming, active]
+            active:
+              type: boolean
               description: >
-                `none`: nothing is held. `upcoming`: the allowance is used up and
-                holding starts at `startsAt`. `active`: since `startsAt`, new
-                received messages are kept but not sent to the webhook, until
-                the account subscribes or the period ends. A held message is
-                kept only as long as the organization's message retention
-                keeps it.
-            startsAt: { type: string, format: date-time, nullable: true }
-            windowEnd:
+                `true` while the account is paused: its sends answer 402 and
+                what its numbers receive is held.
+            cause:
+              type: string
+              nullable: true
+              enum: [no_credit, plan_limit, null]
+              description: >
+                Why the account is paused. `no_credit`: a plan that bills extra
+                messages from prepaid credit is at or over its allowance and
+                the credit is used up. `plan_limit`: the allowance of the
+                period is used up and the plan sells no extra messages: the
+                free plan at its 500 messages a month, or an account whose paid
+                subscription ended during the period, which keeps that period's
+                allowance until the next one; such an account's sends answer
+                402 `credit_balance_depleted`, so branch on this field, not on
+                the 402 code. Null whenever
+                `active` is false. Treat a value you do not know as a pause
+                too.
+            since:
               type: string
               format: date-time
               nullable: true
-              description: When this period's hold ends, at the end of the billing period.
-            heldDeliveries:
+              description: When the current pause began, or null when `active` is false.
+            heldMessages:
               type: integer
               minimum: 0
               description: >
-                Messages of the API key's client held and waiting, from this
-                period or earlier ones. A message counts once even when the
-                number has two webhook destinations.
+                Messages of this key's client that wait in the queue, the
+                received ones and the ones typed in the WhatsApp Business app
+                on the phone. On an Agency account a key never sees how many
+                messages another client has waiting. It can stay above 0 after
+                a pause ends, for the messages older than the account's
+                automatic resend, until they are released or discarded in the
+                dashboard. One that is delivered later carries the `held`
+                object of its `message.received` or `message.echo` event.
         client:
           type: object
           description: >
@@ -3486,6 +5689,42 @@ components:
           properties:
             id: { type: string, format: uuid }
             messages: { $ref: "#/components/schemas/MessageCounts" }
+            limit:
+              type: object
+              nullable: true
+              description: >
+                The monthly message limit the agency set for this client, with
+                where the client stands against it. `null` when the client has
+                no limit or the account has not turned limits on.
+              required: [monthlyLimit, blocksSends, used, remaining, blocked, resetsAt]
+              properties:
+                monthlyLimit:
+                  type: integer
+                  minimum: 1
+                  description: Messages per cycle the agency allows this client.
+                blocksSends:
+                  type: boolean
+                  description: >
+                    Whether the agency chose to block sends at the limit
+                    (`true`) or to keep sending and only be warned (`false`).
+                used:
+                  type: integer
+                  minimum: 0
+                  description: Messages the client counted in the current cycle.
+                remaining:
+                  type: integer
+                  minimum: 0
+                  description: "`monthlyLimit` minus `used`, never below 0."
+                blocked:
+                  type: boolean
+                  description: >
+                    `true` while sends of this client are refused with 403
+                    `client_message_limit_reached`: the limit is reached and
+                    `blocksSends` is `true`.
+                resetsAt:
+                  type: string
+                  format: date-time
+                  description: When the cycle renews and the count starts again.
       example:
         period:
           start: "2026-10-05T12:00:00.000Z"
@@ -3495,10 +5734,11 @@ components:
         included: 60000
         state: ok
         enforcementEnabled: true
-        forwardingHold: { status: none, startsAt: null, windowEnd: null, heldDeliveries: 0 }
+        balancePause: { active: false, cause: null, since: null, heldMessages: 0 }
         client:
           id: "6b0f4c1e-2a3d-4e5f-8a9b-0c1d2e3f4a5b"
           messages: { inbound: 4120, outbound: 2015, total: 6135 }
+          limit: { monthlyLimit: 20000, blocksSends: true, used: 6135, remaining: 13865, blocked: false, resetsAt: "2026-11-05T12:00:00.000Z" }
 
     WebhookDelivery:
       type: object
@@ -3540,16 +5780,10 @@ components:
               only if resent).
             - `pending`: recorded and not sent yet. Its first attempt is under
               way, ZapClaw stopped calling the endpoint after repeated failures,
-              the customer paused delivery keeping the events, or it is held by
-              the free plan limit (then `heldReason` is `plan_limit`).
+              or the customer paused delivery keeping the events.
         isRedelivery:
           type: boolean
           description: True for a resend, which carries X-ZapClaw-Redelivery.
-        heldReason:
-          type: string
-          nullable: true
-          enum: [plan_limit, null]
-          description: plan_limit while held by the free plan limit, null otherwise.
         contentStored:
           type: boolean
           description: >
@@ -3557,8 +5791,7 @@ components:
             message retention of 0 (no content kept), a delivered event has its
             payload and your endpoint's answer cleared as soon as it is
             delivered, or when the owner applies 0 to what is already stored.
-            Such a delivery cannot be resent. True for every other delivery,
-            one held by the free plan limit included.
+            Such a delivery cannot be resent. True for every other delivery.
         createdAt:
           type: string
           format: date-time
@@ -3574,7 +5807,6 @@ components:
         attempt: 3
         status: failed
         isRedelivery: false
-        heldReason: null
         contentStored: true
         createdAt: "2026-10-20T13:02:11.000Z"
         integrationMode: native
@@ -3600,7 +5832,8 @@ components:
                 - `http_5xx`: your endpoint answered 500 to 599.
                 - `no_answer`: no HTTP answer came back (a timeout, a name
                   that does not resolve, a TLS error, a refused connection);
-                  the detail's responseBody starts with `Request failed:`.
+                  the detail's responseBody starts with `Request failed:`,
+                  and `failureCode` says which.
                 - `refused`: ZapClaw would not call the address (not public,
                   not https, too many redirects); the detail's responseBody
                   starts with `Refused:`.
@@ -3613,18 +5846,61 @@ components:
 
                 A failed attempt answered with a status outside 4xx and 5xx,
                 such as a redirect with no address to follow, carries null.
+            failureCode: { $ref: "#/components/schemas/WebhookFailureCode" }
+            failureRawCode: { $ref: "#/components/schemas/WebhookFailureRawCode" }
       example:
         id: "3f6c1a52-8d4e-4b1a-9c2f-0e7d5a6b4c3d"
         eventType: message.received
-        responseStatus: 502
+        responseStatus: null
         attempt: 3
         status: failed
         isRedelivery: false
-        heldReason: null
         contentStored: true
         createdAt: "2026-10-20T13:02:11.000Z"
         integrationMode: native
-        reason: http_5xx
+        reason: no_answer
+        failureCode: connect_timeout
+        failureRawCode: TIMEOUT
+
+    WebhookFailureCode:
+      type: string
+      nullable: true
+      enum: [connect_timeout, tls_timeout, response_timeout, dns_error, connection_refused, connection_reset, tls_error, other, null]
+      description: |
+        Why the last attempt got no HTTP answer, more precisely than `reason`.
+        Set when `reason` is `no_answer`, and when it is `refused` for a host
+        name that does not resolve; null otherwise, and on deliveries attempted
+        before the field existed. Each attempt waits 10 seconds in all.
+        - `connect_timeout`: the connection to your server never opened within
+          the 10 seconds (nothing answered the connection attempt: usually a
+          firewall, or a host or edge network that drops traffic from
+          ZapClaw's servers). Your server never saw the request.
+        - `tls_timeout`: the connection opened, but the HTTPS handshake did not
+          finish within the 10 seconds.
+        - `response_timeout`: the request was sent over an open connection and
+          your server did not answer, or did not finish answering, within the
+          10 seconds.
+        - `dns_error`: the host name did not resolve.
+        - `connection_refused`: your server refused the connection.
+        - `connection_reset`: the connection was reset or closed after it
+          opened, before an answer.
+        - `tls_error`: a certificate that is expired, self-signed or for
+          another name, or a failed handshake.
+        - `other`: no answer came back for another cause; `failureRawCode`
+          names it.
+
+        More values may be added: treat one you do not know as `other`.
+
+    WebhookFailureRawCode:
+      type: string
+      nullable: true
+      pattern: "^[A-Z][A-Z0-9_]{0,63}$"
+      description: >
+        The error code `failureCode` was read from, as the network layer named
+        it (ECONNREFUSED, ENOTFOUND, ECONNRESET, UND_ERR_CONNECT_TIMEOUT,
+        CERT_HAS_EXPIRED), or TIMEOUT when ZapClaw's own 10 second limit ended
+        the attempt. Null when `failureCode` is.
+      example: UND_ERR_CONNECT_TIMEOUT
 
     WebhookDeliveryPage:
       type: object
@@ -3644,13 +5920,23 @@ components:
         - $ref: "#/components/schemas/WebhookDelivery"
         - type: object
           properties:
+            reason:
+              type: string
+              nullable: true
+              enum: [http_4xx, http_5xx, no_answer, refused, zapclaw, discarded, null]
+              description: >
+                Why the delivery did not land, as `reason` of
+                WebhookDeliveryListItem says it.
+            failureCode: { $ref: "#/components/schemas/WebhookFailureCode" }
+            failureRawCode: { $ref: "#/components/schemas/WebhookFailureRawCode" }
             payload:
               type: object
               nullable: true
               description: >
-                The body that was sent: the event for a native webhook, Meta's
-                envelope for a meta.webhook delivery of a Chatwoot destination.
-                Null while the delivery is held by the free plan limit, and
+                The body that was sent: the event for a native webhook (a
+                message.received or message.echo that waited carries the
+                optional `held` object), Meta's envelope for a meta.webhook
+                delivery of a Chatwoot destination. Null
                 when `contentStored` is false: delivered while the organization
                 kept no message content (message retention 0).
             responseBody:
@@ -3722,7 +6008,6 @@ components:
         attempt: 3
         status: failed
         isRedelivery: false
-        heldReason: null
         contentStored: true
         createdAt: "2026-10-20T13:02:11.000Z"
         payload:
@@ -3760,6 +6045,34 @@ components:
           enum: [pending, success, failed, retrying]
           description: Resend the deliveries in this state.
 
+    ClientMessageLimitReached:
+      type: object
+      required: [error, code, used, limit, resetsAt]
+      description: >
+        The 403 body of a send refused because the client reached the monthly
+        message limit its agency set and chose to block sends at it.
+      properties:
+        error: { type: string }
+        code: { type: string, enum: [client_message_limit_reached] }
+        used:
+          type: integer
+          minimum: 0
+          description: Messages the client counted in the current cycle.
+        limit:
+          type: integer
+          minimum: 1
+          description: The monthly limit the agency set for the client.
+        resetsAt:
+          type: string
+          format: date-time
+          description: When the cycle renews and the count starts again.
+      example:
+        error: This client reached the monthly message limit set by its account. Sending resumes when the cycle renews or when the limit is raised.
+        code: client_message_limit_reached
+        used: 20000
+        limit: 20000
+        resetsAt: "2026-12-12T03:00:00.000Z"
+
     Error:
       type: object
       description: >
@@ -3792,7 +6105,9 @@ components:
             the template writes, null when it has none). Upper case, except a
             few lower case codes kept as they are, among them
             `message_quota_exceeded` and `credit_balance_depleted` (the two 402
-            codes of a send), `held_by_plan_limit`, `webhook_on_hold` and
+            codes of a send), `client_message_limit_reached` (a 403 of a send),
+            `client_seat_required` (the 402 of a client past the paid seats of
+            an Agency), `webhook_on_hold` and
             `content_not_stored`. Codes derived from Meta
             refusals, answered 400 with an `action` appended to `error`, except
             on the media upload and download, which keep their own statuses and
@@ -3807,7 +6122,8 @@ components:
             COUNTRY_RESTRICTED (130497), TEMPLATE_CLASSIFICATION_LIMITED
             (131064), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_PAUSED
             (132015), TEMPLATE_DISABLED (132016) and TEMPLATE_POLICY_VIOLATION
-            (132007). A Meta 5xx, or an error Meta flags as transient, answers
+            (132007), and SEND_PERMISSION_DENIED for code 10 with subcode
+            2593184 only (code 10 alone keeps the plain answer). A Meta 5xx, or an error Meta flags as transient, answers
             503 without code or action. NUMBER_QUALITY_LIMITED (131048) has an
             action too but never comes in an error body: 131048 is one of the
             throttling codes, so a send Meta refuses with it answers 429 without
@@ -4634,6 +6950,114 @@ components:
             status is the status errors.json gives the code.
         agent: { $ref: "#/components/schemas/AgentSendSummary" }
 
+    AdminKeyInfo:
+      { type: "object", properties: { id: { type: "string", format: "uuid" }, name: { type: "string" }, keyPrefix: { type: "string", example: "zc_admin_aB3x" }, scopes: { type: "array", items: { type: "string" } }, expiresAt: { type: "string", format: "date-time", nullable: true }, allowedIps: { type: "array", nullable: true, items: { type: "string" } }, organization: { type: "object", properties: { id: { type: "string", format: "uuid" }, type: { type: "string", enum: ["agency", "personal"] }, name: { type: "string" } } } } }
+
+    AdminClient:
+      { type: "object", properties: { id: { type: "string", format: "uuid" }, name: { type: "string" }, externalId: { type: "string", nullable: true }, status: { type: "string", enum: ["active", "archived", "suspended"] }, numberCount: { type: "integer" }, link: { type: "object", nullable: true, description: "The client's newest connect link; null when it has none, and null while connect links are switched off.", properties: { status: { type: "string", enum: ["waiting", "opened_on_phone", "started", "in_progress", "needs_help", "locked", "connected", "removed_by_client", "revoked", "expired"] }, expiresAt: { type: "string", format: "date-time", nullable: true } } }, keys: { type: "integer", description: "Only when one client is read." }, webhooks: { type: "integer", description: "Only when one client is read." }, createdAt: { type: "string", format: "date-time" } } }
+
+    AdminNumber:
+      { type: "object", properties: { id: { type: "string", format: "uuid" }, phoneNumberId: { type: "string" }, wabaId: { type: "string", description: "The WhatsApp Business Account ID, the business_account_id of a Chatwoot inbox." }, displayPhoneNumber: { type: "string" }, displayName: { type: "string" }, label: { type: "string", nullable: true }, status: { type: "string" }, qualityRating: { type: "string" }, messagingTier: { type: "string", nullable: true }, messagingLimit: { type: "integer", nullable: true }, coexistence: { type: "boolean" }, registrationPending: { type: "boolean" }, restriction: { type: "object", description: "What Meta refuses on the number right now.", properties: { active: { type: "boolean", description: "Whether any send is stopped." }, until: { type: "string", format: "date-time", nullable: true, description: "The latest end among the partial restrictions that stop a send." }, blocks: { type: "array", items: { type: "string", enum: ["free_form", "templates", "all"] }, description: "Which sends Meta refuses: free_form, templates, or all for a total block." } } }, canSend: { type: "boolean" }, cannotSendReason: { type: "string", nullable: true, enum: ["NUMBER_NOT_CONNECTED", "NUMBER_RESTRICTED", "NUMBER_NOT_REGISTERED"], description: "Why canSend is false, with the codes of the send routes: not connected, restricted by Meta, or its registration with Meta is not complete." }, health: { allOf: [{ "$ref": "#/components/schemas/NumberHealth" }], nullable: true }, accountProblems: { type: "array", items: { "$ref": "#/components/schemas/AccountProblem" } }, connectedAt: { type: "string", format: "date-time" } } }
+
+    AdminLink:
+      { type: "object", properties: { id: { type: "string", format: "uuid" }, reference: { type: "string", description: "The first 8 characters of the id, uppercase." }, language: { type: "string", enum: ["en", "pt", "es"] }, agencyDisplayName: { type: "string", nullable: true }, extendable: { type: "boolean" }, isReconnect: { type: "boolean", description: "True while the link is open for a number the client already has connected." }, inviteEmail: { type: "string", nullable: true }, inviteSentAt: { type: "string", format: "date-time", nullable: true }, phoneOpenedAt: { type: "string", format: "date-time", nullable: true }, consentedAt: { type: "string", format: "date-time", nullable: true }, lastIssue: { type: "object", nullable: true, description: "The last problem the client hit on the page.", properties: { code: { type: "string" }, at: { type: "string", format: "date-time" } } }, revokedAt: { type: "string", format: "date-time", nullable: true }, revokeReason: { type: "string", nullable: true }, lockedAt: { type: "string", format: "date-time", nullable: true }, clientRemovedAt: { type: "string", format: "date-time", nullable: true }, status: { type: "string", enum: ["waiting", "opened_on_phone", "started", "in_progress", "needs_help", "locked", "connected", "removed_by_client", "revoked", "expired"], description: "Where the link stands. waiting: not opened. opened_on_phone: the client opened it on a phone. started: the client agreed on the page. in_progress: the client is connecting right now. needs_help: the client hit a problem, see lastIssue. locked: too many failed tries. connected: the number is connected. removed_by_client: the client removed the access afterwards. revoked: you or ZapClaw cancelled it. expired." }, expectedNumber: { type: "object", nullable: true, properties: { callingCode: { type: "string" }, nationalNumber: { type: "string" }, ending: { type: "string", description: "The last digits of the number." } } }, clientDisplayName: { type: "string" }, returnUrl: { type: "string", nullable: true }, expiresAt: { type: "string", format: "date-time" }, account: { type: "object", nullable: true, description: "The number connected, once the link is connected.", properties: { id: { type: "string", format: "uuid" }, displayPhoneNumber: { type: "string", nullable: true }, connectedAt: { type: "string", format: "date-time", nullable: true } } }, metaBusinessId: { type: "string", nullable: true }, createdAt: { type: "string", format: "date-time" } } }
+
+    AdminLinkSettings:
+      { type: "object", properties: { agencyDisplayName: { type: "string", nullable: true }, returnUrl: { type: "string", nullable: true }, termsAccepted: { type: "boolean" }, enabled: { type: "boolean" }, blocked: { type: "boolean" } } }
+
+    AdminClientKey:
+      { type: "object", properties: { id: { type: "string", format: "uuid" }, name: { type: "string" }, keyPrefix: { type: "string" }, kind: { type: "string" }, isActive: { type: "boolean" }, lastUsedAt: { type: "string", format: "date-time", nullable: true }, createdAt: { type: "string", format: "date-time" }, createdBy: { type: "object", nullable: true, description: "The person or admin key that created it." } } }
+
+    AdminWebhook:
+      { type: "object", properties: { mode: { type: "string", enum: ["native", "chatwoot"] }, url: { type: "string" }, events: { type: "array", items: { type: "string" } }, isActive: { type: "boolean" }, secretPreview: { type: "string", example: "whsec_a1b2", description: "whsec_ and 4 characters. The secret itself is never in a read." } } }
+
+    AdminUsageLimits:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        period: { type: object, nullable: true, properties: { start: { type: string, format: date-time }, end: { type: string, format: date-time } } }
+        clients:
+          type: array
+          items:
+            type: object
+            properties:
+              tenantId: { type: string, format: uuid }
+              messagesTotal: { type: integer }
+              limit:
+                type: object
+                nullable: true
+                properties:
+                  monthlyLimit: { type: integer }
+                  blocksSends: { type: boolean }
+                  percent: { type: integer }
+                  blocked: { type: boolean }
+                  alertCount: { type: integer }
+                  recipientCount: { type: integer }
+
+    AdminUsageLimitInput:
+      type: object
+      required: [monthlyLimit, blocksSends, alerts, clientLanguage, recipients]
+      properties:
+        monthlyLimit: { type: integer, minimum: 1, maximum: 10000000 }
+        blocksSends: { type: boolean }
+        alerts:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [percent, agency, client]
+            properties:
+              percent: { type: integer, minimum: 1, maximum: 500 }
+              agency: { type: boolean }
+              client: { type: boolean }
+        clientLanguage: { type: string, enum: [en, pt, es] }
+        recipients: { type: array, maxItems: 5, items: { type: string, format: email } }
+
+    AdminClientUsageLimit:
+      type: object
+      properties:
+        client: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string }, status: { type: string } } }
+        agencyName: { type: string, nullable: true }
+        period: { type: object, properties: { start: { type: string, format: date-time }, end: { type: string, format: date-time } } }
+        usage: { type: object, properties: { messagesInbound: { type: integer }, messagesOutbound: { type: integer }, messagesTotal: { type: integer } } }
+        limit:
+          type: object
+          nullable: true
+          properties:
+            monthlyLimit: { type: integer }
+            blocksSends: { type: boolean }
+            alerts: { type: array, items: { type: object, properties: { percent: { type: integer }, agency: { type: boolean }, client: { type: boolean } } } }
+            clientLanguage: { type: string }
+            updatedAt: { type: string, format: date-time, nullable: true }
+            updatedBy: { type: string, nullable: true }
+        status:
+          type: object
+          nullable: true
+          properties:
+            percent: { type: integer }
+            blocked: { type: boolean }
+            projection: { type: object, nullable: true }
+        recipients: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, email: { type: string }, state: { type: string, enum: [active, unsubscribed, inactive] }, lastSentAt: { type: string, format: date-time, nullable: true } } } }
+        alertsThisCycle: { type: array, items: { type: object, properties: { percent: { type: integer }, limitValue: { type: integer }, reachedAt: { type: string, format: date-time }, agencyEmails: { type: integer }, clientEmails: { type: integer }, outcome: { type: string, nullable: true } } } }
+
+    AdminEventEndpoint:
+      { type: "object", properties: { id: { type: "string", format: "uuid" }, url: { type: "string" }, events: { type: "array", items: { type: "string" } }, isActive: { type: "boolean" }, secretPreview: { type: "string" }, consecutiveFailures: { type: "integer" }, deliveryPausedSince: { type: "string", format: "date-time", nullable: true }, lastSuccessAt: { type: "string", format: "date-time", nullable: true }, createdAt: { type: "string", format: "date-time" }, updatedAt: { type: "string", format: "date-time" } } }
+
+    AdminEventDelivery:
+      { type: "object", properties: { id: { type: "string", format: "uuid" }, eventType: { type: "string", description: "One of the ten account events, or test." }, status: { type: "string", enum: ["pending", "retrying", "success", "failed"] }, attempt: { type: "integer" }, responseStatus: { type: "integer", nullable: true, description: "The HTTP status your endpoint answered; null when it never answered." }, failureCode: { type: "string", nullable: true, enum: ["timeout", "blocked_url", "unreachable", "endpoint_paused", "endpoint_inactive", "secret_unreadable"], description: "Why there was no answer. timeout: nothing answered in 10 seconds. blocked_url: the address is no longer a public https address. unreachable: refused, reset, a TLS failure or a host that does not resolve. endpoint_paused: the endpoint is paused after repeated failures, so the event was not sent. endpoint_inactive: the endpoint was switched off. secret_unreadable: the signing secret could not be opened. An HTTP answer has none; responseStatus says it." }, createdAt: { type: "string", format: "date-time" }, deliveredAt: { type: "string", format: "date-time", nullable: true } } }
+
+    AdminActivityEvent:
+      { type: "object", properties: { id: { type: "string", format: "uuid" }, action: { type: "string" }, actorType: { type: "string" }, actorKey: { type: "object", nullable: true, properties: { kind: { type: "string" }, name: { type: "string" }, keyPrefix: { type: "string" } } }, targetType: { type: "string", nullable: true }, targetId: { type: "string", nullable: true }, createdAt: { type: "string", format: "date-time" } } }
+
+    AccountEvent:
+      { type: "object", properties: { event: { type: "string", enum: ["client_link.used", "client_link.expired", "client_link.issue", "number.connected", "number.disconnected", "number.restricted", "number.unrestricted", "client.suspended", "admin_key.created", "admin_key.revoked"] }, id: { type: "string", format: "uuid", description: "The delivery id, also the id to deduplicate on: a retry or a resend carries the same one." }, createdAt: { type: "string", format: "date-time" }, organizationId: { type: "string", format: "uuid" }, data: { type: "object", description: "client_link.used: clientId, clientExternalId, linkId, reference and number { id, phoneNumberId, wabaId, displayPhoneNumber }. client_link.expired: clientId, linkId, reference. client_link.issue: clientId, linkId, code. number.connected: clientId, number. number.disconnected: clientId, number, reason (user, client_removal, ops or partner_removed). number.restricted and number.unrestricted: clientId, number, restriction { scope, types }, where scope is capability (types lists what Meta took away, empty on number.unrestricted) or account (the whole account; types holds the one reason, empty on number.unrestricted). client.suspended: clientId. test: message, sent by the test route only. admin_key.created and admin_key.revoked: keyPrefix, name." } }, required: ["event", "id", "createdAt", "organizationId", "data"], description: "The body of a request to the account events webhook. It carries an X-ZapClaw-Signature header, sha256= and the HMAC-SHA256 of the raw body keyed with the endpoint's own secret. Answer any 2xx; a failure, a timeout of 10 seconds or an unreachable address is retried 0, 30 and 120 seconds after the failure." }
+
+    AdminErrorCode:
+      { type: "string", enum: ["KEY_EXPIRED", "KEY_IN_URL", "ACCOUNT_DELETED", "KEY_SCOPE", "IP_NOT_ALLOWED", "KEY_CREATOR_NOT_ADMIN", "AGENCY_ONLY", "CLIENT_SUSPENDED", "CLIENT_ARCHIVED", "CLIENT_REQUIRED", "CLIENT_NOT_FOUND", "NUMBER_NOT_FOUND", "KEY_NOT_FOUND", "LINK_NOT_FOUND", "CONFIRM_REQUIRED", "CONFIRM_MISMATCH", "INVALID_REQUEST", "CLIENT_NAME_TAKEN", "TERMS_REQUIRED", "RETURN_URL_NOT_REGISTERED", "CHATWOOT_NOT_CONFIGURED", "NUMBER_CONNECTED", "CLIENT_DAILY_LIMIT", "CLIENT_LAST_ACTIVE", "EXTERNAL_ID_TAKEN", "IDEMPOTENCY_KEY_INVALID", "IDEMPOTENCY_KEY_REUSED", "IDEMPOTENCY_IN_PROGRESS", "IDEMPOTENCY_UNAVAILABLE", "CLIENT_LINKS_BLOCKED", "EMAIL_NOT_VERIFIED", "SETUP_REQUIRED", "LINK_LIMIT_REACHED", "NUMBER_IN_ANOTHER_CLIENT", "LINK_EXISTS_FOR_NUMBER", "LINK_UNAVAILABLE", "LINK_NOT_EXTENDABLE", "LINK_NOT_OPEN", "LINK_BUSY", "LINK_NOT_REPLACEABLE", "NAME_NOT_ALLOWED", "RETURN_URL_INVALID", "LINK_SERVICE_PAUSED", "PHONE_NUMBER_NOT_FOUND", "WEBHOOK_INACTIVE", "WEBHOOK_ON_HOLD", "RETRY_TOO_SOON", "ACCOUNT_EVENT_NOT_FOR_CHATWOOT", "CONTENT_NOT_STORED", "EVENT_ENDPOINT_NOT_FOUND", "EVENT_DELIVERY_NOT_FOUND", "SECRET_UNREADABLE", "WEBHOOK_NOT_FOUND", "DELIVERY_NOT_FOUND", "NUMBER_NOT_CONNECTED", "NUMBER_RECONNECT_REQUIRED", "META_ERROR", "LIMIT_INVALID", "ALERTS_INVALID", "ALERT_PERCENT_DUPLICATE", "LANGUAGE_INVALID", "RECIPIENT_INVALID", "RECIPIENTS_TOO_MANY", "CLIENT_ALERT_WITHOUT_RECIPIENT"], description: "The codes of the admin key and the admin routes. Every one is upper case. A few plan caps keep their lower case code (clients_limit_reached, numbers_limit_reached, api_keys_limit_reached), as on the dashboard routes, and a few refusals carry no code (the 429 of a health check read minutes ago, and the limiter's 429)." }
+
+    AdminError:
+      { allOf: [{ "$ref": "#/components/schemas/Error" }], type: "object", description: "The error body of the admin API: error, a stable code to branch on, and, where they apply, field (INVALID_REQUEST), scope (KEY_SCOPE), clientId (CLIENT_NAME_TAKEN) and retryAfterSeconds (a 429 that says when to retry).", properties: { code: { "$ref": "#/components/schemas/AdminErrorCode" }, field: { type: "string" }, scope: { type: "string" }, clientId: { type: "string", format: "uuid" }, retryAfterSeconds: { type: "integer", description: "On CLIENT_DAILY_LIMIT, and on the 429 of a health check read minutes ago: seconds until it is worth retrying." } } }
+
   responses:
     BadRequest:
       description: >
@@ -4641,6 +7065,17 @@ components:
 
         On the AI agent key routes a malformed value answers `code:
         INVALID_ARGUMENT` with the field in `error`.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TemplateBadRequest:
+      description: |
+        Invalid request, or unknown "from" number.
+
+        With `code: "TEMPLATE_NAME_TOO_LONG"`, the template name (`newName`
+        on a recreate) is longer than 255 characters. It is refused before
+        anything reaches Meta, so nothing was created or deleted: submit it
+        under a shorter name.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -4652,9 +7087,12 @@ components:
         decided before anything reaches Meta, so nothing was sent, no message
         is stored, and repeating the request gives the same answer:
 
-        - `INVALID_RECIPIENT`: `to` has no digits. It must be a phone number
-          with country code, such as `5511987654321`, or a BSUID on the
-          text, template and media sends.
+        - `INVALID_RECIPIENT`: `to` is not a recipient: a phone number with
+          fewer than 6 or more than 15 digits (none at all included), or a
+          BSUID longer than 160 characters. It must be a phone number with
+          country code, such as `5511987654321`, or a BSUID on the text,
+          template and media sends. Spaces, `+`, parentheses, dots and hyphens
+          around the digits are fine.
         - `RECIPIENT_IS_SENDER`: `to` is the number in `from`. WhatsApp cannot
           deliver a message to the number it is sent from, so send it to
           another number. A Brazilian mobile counts as the same number with or
@@ -4703,19 +7141,6 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
-    HeldByPlanLimit:
-      description: >
-        The delivery is held because the account reached the free plan limit,
-        so it is not resent. After the account subscribes, the deliveries held
-        in the last 48 hours are sent on their own; older ones can then be
-        resent, while the organization's message retention still keeps them.
-        The body carries `code: "held_by_plan_limit"`.
-      content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
-          example:
-            error: This event is held because the free plan limit was reached. Subscribe to receive it.
-            code: held_by_plan_limit
     PayloadTooLarge:
       description: The uploaded file exceeds the size cap for its type.
       content:
@@ -4723,19 +7148,29 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
     QuotaExceeded:
       description: |
-        The account has used every message included in its plan, and that plan
-        does not bill overage, so sending is paused until the billing period
-        resets or the plan is upgraded.
+        The account has used every message included in its plan and has
+        nothing to pay for more, so it is paused: its sends are refused, and
+        what its numbers receive is stored and held in a queue, not sent to
+        your webhook and left out of `GET /api/v1/send/messages`, until the
+        pause ends. Two cases, told apart by `code`.
 
-        This is the free plan's limit. Inbound messages are still received and
-        stored, but new ones above the allowance are held: not sent to your
-        webhook and left out of `GET /api/v1/send/messages` until the account
-        subscribes. Paid plans bill overage instead and never hold inbound
-        messages. Only outbound sending is refused with this status.
+        `message_quota_exceeded`, alongside `used` and `included`: the plan
+        sells no extra messages, which is the free plan. The pause ends when
+        the account subscribes or the next monthly cycle begins.
 
-        The body carries `code: "message_quota_exceeded"` alongside `used` and
-        `included`, so a client can show the customer how far over they are
-        without parsing the message.
+        `credit_balance_depleted`: a paid plan is at or over its allowance and
+        its prepaid credit is used up. The pause ends when credit is added or
+        the next period begins. An account whose paid subscription ended
+        during the period answers this code too, but it cannot add credit: its
+        pause has the cause `plan_limit` and ends when it subscribes or the
+        next period begins, so branch on `balancePause.cause`, not on the
+        code.
+
+        Do not retry in a loop: sends are accepted again once `state` of
+        `GET /api/v1/usage` is no longer `blocked` or `blocked_balance`, and
+        `balancePause` there says whether what the numbers receive is held. A
+        message that waited is
+        delivered with the `held` object (see the description of this API).
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -4770,6 +7205,12 @@ components:
         Retrying does not help, whatever Meta's own error text says: submit it
         under a different name. The body carries
         `code: "TEMPLATE_NAME_UNAVAILABLE"`.
+
+        With `code: "TEMPLATE_ALREADY_EXISTS"` instead, a template with this
+        name already exists in this language on the WhatsApp Business Account
+        (Meta subcode 2388024), so nothing was created. Edit that template, or
+        submit this one under a different name. An integration that resubmits
+        its whole template list can treat it as already created.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -4814,6 +7255,30 @@ components:
               Meta does not recognise this message id, so nothing was sent. It
               may become readable shortly, or never.
             code: MESSAGE_ID_NOT_VISIBLE
+    SendForbidden:
+      description: |
+        Two refusals share this status on a message send, told apart by `code`.
+
+        `ACCOUNT_RESTRICTED` (and the other cases of AccountRestricted: an
+        archived or suspended client, an AI agent key's scope or policy): see
+        the AccountRestricted response.
+
+        `client_message_limit_reached`: the agency that owns the account set a
+        monthly message limit for this client and chose to block sends at it,
+        and the client has reached it. The body carries `used`, `limit` and
+        `resetsAt`. This limit refuses sends only: what the client receives
+        is still forwarded to your webhook, unless the whole account is
+        paused (`balancePause` of `GET /api/v1/usage`). Sends resume by
+        themselves when the cycle renews, at
+        `resetsAt`, or when the agency raises the limit. Do not retry in a
+        loop. Unlike the 402 codes this is not a payment refusal, so never
+        offer a top up for it. It is never stored under an `Idempotency-Key`.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: "#/components/schemas/Error"
+              - $ref: "#/components/schemas/ClientMessageLimitReached"
     AccountRestricted:
       description: |
         Meta has taken away what this request does. The message says what, and
@@ -4838,7 +7303,7 @@ components:
         This status is also returned when the key belongs to a client that has
         been archived in a ZapClaw agency account. In that case every endpoint
         is refused, not just sending, and the key works again as soon as the
-        client is restored. The body carries the message alone.
+        client is restored. The body carries `code: "CLIENT_ARCHIVED"`.
 
         A client suspended over the plan's client limit answers this status
         with `code: "CLIENT_SUSPENDED"`: a paid plan ended and the plan the
@@ -4865,6 +7330,24 @@ components:
               This WhatsApp account is restricted by Meta and cannot send
               messages: POLICY_VIOLATION
             code: ACCOUNT_RESTRICTED
+    TemplatesForbidden:
+      description: |
+        Every refusal of the AccountRestricted response:
+        `code: "ACCOUNT_RESTRICTED"`, `code: "CLIENT_SUSPENDED"`, or
+        `code: "CLIENT_ARCHIVED"` for an archived client's key.
+
+        Or `code: "TEMPLATES_NOT_ALLOWED"`: Meta does not let this WhatsApp
+        Business Account create templates, and the message says which of two
+        cases it is. Either the account was disconnected from the API or the
+        business has not completed Business Verification (Meta subcode
+        2494160): check Business Verification in Meta Business Manager, then
+        reconnect the number. Or Meta has restricted the account from creating
+        new templates (Meta subcode 3835016): the reason, and whether it can be
+        appealed, is shown under Account Quality in Meta Business Suite, and
+        only Meta can lift it. Retrying does not help in either case.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
     WindowClosed:
       description: |
         The 24-hour customer service window with this contact is closed.
@@ -4944,3 +7427,113 @@ components:
             anyOf:
               - $ref: "#/components/schemas/IndeterminateResponse"
               - $ref: "#/components/schemas/HeldForApproval"
+    AdminBadRequest:
+      description: >
+        Invalid request. INVALID_REQUEST names the field at fault in `field`;
+        CONFIRM_REQUIRED and CONFIRM_MISMATCH refuse a destructive call without
+        the text a person would type; CLIENT_REQUIRED, on a public route, says an
+        agency with several clients needs X-Client-Id; INVALID_FILTER, a filter of
+        the activity log; RETURN_URL_INVALID, a return address that is not https;
+        IDEMPOTENCY_KEY_INVALID, an Idempotency-Key over 255 characters.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AdminError" }
+    AdminUnauthorized:
+      description: >
+        Missing, unknown or revoked key, answered with `error` alone. Also
+        KEY_EXPIRED (past its expiry), KEY_IN_URL (an admin key in the query
+        string, flagged as exposed) and ACCOUNT_DELETED (the account's deletion
+        was requested).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AdminError" }
+    AdminForbidden:
+      description: >
+        KEY_SCOPE (the key lacks the permission of the route; `scope` names the
+        first missing one), IP_NOT_ALLOWED (outside the key's IP list),
+        KEY_CREATOR_NOT_ADMIN (its creator is no longer an owner or an admin),
+        AGENCY_ONLY (a client route on a personal account), CLIENT_SUSPENDED and
+        CLIENT_ARCHIVED (the client named cannot act), CLIENT_LINKS_BLOCKED
+        (ZapClaw blocked connect links for the account), EMAIL_NOT_VERIFIED (the
+        owner's email is not confirmed), or a plan limit such as
+        `clients_limit_reached`, `numbers_limit_reached` or `api_keys_limit_reached`.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AdminError" }
+    AdminSeatRequired:
+      description: >
+        `client_seat_required`: on an Agency account, a client past the clients
+        the plan includes needs a seat already paid on the subscription. The
+        admin API never charges a card, so a person adds the client in the
+        dashboard, and then the call works.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/AdminError"
+              - type: object
+                properties:
+                  code: { type: string, enum: [client_seat_required] }
+                  included: { type: integer, description: "The clients the plan includes." }
+                  seatsInForce: { type: integer, description: "The seats paid for on the subscription." }
+                  used: { type: integer, description: "The active clients counted now." }
+                  limit: { type: integer, description: "The most clients the account can have now: included plus seats in force." }
+                  currency: { type: string, nullable: true, description: "The currency of the subscription, or null." }
+    AdminNotFound:
+      description: >
+        CLIENT_NOT_FOUND, NUMBER_NOT_FOUND, KEY_NOT_FOUND or LINK_NOT_FOUND: not
+        in this account, or a malformed id. A client of another account is never
+        told apart from one that does not exist. Also EVENT_ENDPOINT_NOT_FOUND
+        (no account events webhook is saved), EVENT_DELIVERY_NOT_FOUND, and
+        PHONE_NUMBER_NOT_FOUND (the number a Chatwoot test names). A webhook mode
+        that does not exist, or a mode with no webhook set, answers 404
+        WEBHOOK_NOT_FOUND. A delivery that is not the client's (or a malformed id) answers 404
+        DELIVERY_NOT_FOUND. When the Admin API is not switched on for the platform, every admin
+        route answers 404 route not found.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AdminError" }
+    AdminConflict:
+      description: >
+        The state of the account does not allow it: CLIENT_NAME_TAKEN,
+        EXTERNAL_ID_TAKEN, CLIENT_LAST_ACTIVE, TERMS_REQUIRED,
+        RETURN_URL_NOT_REGISTERED, CHATWOOT_NOT_CONFIGURED, NUMBER_CONNECTED,
+        SECRET_UNREADABLE, IDEMPOTENCY_IN_PROGRESS, CLIENT_SUSPENDED on a
+        reactivation; for connect links SETUP_REQUIRED, LINK_LIMIT_REACHED,
+        NUMBER_IN_ANOTHER_CLIENT, LINK_EXISTS_FOR_NUMBER, LINK_UNAVAILABLE,
+        LINK_NOT_EXTENDABLE, LINK_NOT_OPEN, LINK_BUSY, LINK_NOT_REPLACEABLE; for
+        webhooks WEBHOOK_INACTIVE, WEBHOOK_ON_HOLD, ACCOUNT_EVENT_NOT_FOR_CHATWOOT
+        and CONTENT_NOT_STORED. A disconnect of a number that is neither
+        connected nor disconnected answers NUMBER_NOT_CONNECTED, and a health
+        check of a number that must renew its connection first answers
+        NUMBER_RECONNECT_REQUIRED.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AdminError" }
+    AdminUnprocessable:
+      description: >
+        IDEMPOTENCY_KEY_REUSED: this Idempotency-Key was already used for a
+        different request, so nothing was done. Also NAME_NOT_ALLOWED, on a name the
+        connect link page may not show (the agency name of the link settings or a
+        link's clientDisplayName); field, word and reason say which.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AdminError" }
+    AdminUnavailable:
+      description: >
+        LINK_SERVICE_PAUSED (connect links are paused for a moment) or
+        IDEMPOTENCY_UNAVAILABLE (ZapClaw could not check the Idempotency-Key, so
+        it did nothing: retry with the same key).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AdminError" }
+    AdminRateLimited:
+      description: >
+        Rate limit exceeded: 600 requests per 15 minutes per admin key on the
+        admin routes, or CLIENT_DAILY_LIMIT (100 clients created in 24 hours,
+        with `retryAfterSeconds`), or RETRY_TOO_SOON (a webhook retry while
+        another attempt ran seconds ago). Retry-After, RateLimit-Limit,
+        RateLimit-Remaining and RateLimit-Reset are sent.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AdminError" }

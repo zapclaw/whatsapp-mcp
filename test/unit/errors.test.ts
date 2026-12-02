@@ -58,6 +58,7 @@ describe("every code of the M9 table", () => {
   const cases: ReadonlyArray<[string, ApiFailure, string, boolean]> = [
     ["KEY_SETUP", failure(403, "AGENT_CREDENTIAL_REQUIRED"), "KEY_SETUP", false],
     ["SCOPE_MISSING", failure(403, "KEY_SCOPE"), "SCOPE_MISSING", false],
+    ["CLIENT_ARCHIVED", failure(403, "CLIENT_ARCHIVED"), "CLIENT_ARCHIVED", false],
     ["WINDOW_CLOSED", failure(422, "WINDOW_CLOSED"), "WINDOW_CLOSED", false],
     ["TEMPLATE_NOT_APPROVED", failure(400, "TEMPLATE_NOT_APPROVED"), "TEMPLATE_NOT_APPROVED", false],
     ["TEMPLATE_NOT_FOUND", failure(400, "TEMPLATE_NOT_FOUND"), "TEMPLATE_NOT_FOUND", false],

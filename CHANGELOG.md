@@ -2,6 +2,13 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 1.0.1
+
+- A key whose client was archived in an agency account now gets its own tool error, `CLIENT_ARCHIVED`, with the step that brings it back (restore the client in the dashboard), instead of the generic `INVALID_ARGUMENT`.
+- The pinned copy of the ZapClaw OpenAPI document moves to 1.12.0, and the request and response types are generated from it.
+- The container image of the remote endpoint runs on Node.js 26, the active LTS line, instead of 22.
+- `@sentry/node` 11.20.0.
+
 ## 1.0.0
 
 First release.

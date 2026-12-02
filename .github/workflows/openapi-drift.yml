@@ -16,15 +16,16 @@ jobs:
     timeout-minutes: 15
     env:
       OPENAPI_URL: https://zapclaw.app/openapi.yaml
-      TARGET_VERSION: "1.10.0"
+      TARGET_VERSION: "1.12.0"
+      ISSUE_TITLE: "OpenAPI drift: contract tests fail against the published file"
     steps:
       - name: Check out the repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up Node 22
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -59,12 +60,25 @@ jobs:
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - name: Generate the types
+        id: types
         if: steps.fetch.outputs.ready == 'true'
         run: npm run gen:types
 
       - name: Run the contract tests
+        id: contract
         if: steps.fetch.outputs.ready == 'true'
         run: npx vitest run test/contract
+
+      # A pass closes the issue an earlier failure opened, so an open issue always means a live drift.
+      - name: Close the drift issue once the check passes
+        if: steps.fetch.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$ISSUE_TITLE\" in:title" --json number,title --jq '.[] | select(.title == env.ISSUE_TITLE) | .number'); do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "The contract tests pass again against $OPENAPI_URL. Run: $RUN_URL"
+          done
 
       - name: Open a pull request when the pinned copy differs
         if: steps.fetch.outputs.ready == 'true'
@@ -92,13 +106,19 @@ jobs:
             --title "Refresh the pinned openapi copy" \
             --body "The published $OPENAPI_URL differs from openapi/openapi.yaml and the contract tests pass against it. Types regenerated."
 
-      - name: Open an issue on failure
-        if: failure() && steps.fetch.outputs.ready == 'true'
+      # One open issue at most: a later failure comments on the open one instead of opening another.
+      - name: Open or update the drift issue on failure
+        if: failure() && (steps.types.outcome == 'failure' || steps.contract.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$ISSUE_TITLE\" in:title" --json number,title --jq 'map(select(.title == env.ISSUE_TITLE)) | .[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "Still failing against $OPENAPI_URL. Run: $RUN_URL"
+            exit 0
+          fi
           gh issue create \
             --repo "$GITHUB_REPOSITORY" \
-            --title "OpenAPI drift: contract tests fail against the published file" \
+            --title "$ISSUE_TITLE" \
             --body "The daily drift check failed against $OPENAPI_URL. Run: $RUN_URL"

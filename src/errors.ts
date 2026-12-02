@@ -122,6 +122,16 @@ const ROWS: readonly ErrorRow[] = [
     rest: [{ status: 403, code: "KEY_SCOPE" }],
   },
   {
+    code: "CLIENT_ARCHIVED",
+    surface: "tool_error",
+    message: "This client is archived.",
+    retryable: false,
+    retryAt: null,
+    nextStep:
+      "This client is archived; the account owner can restore it at https://app.zapclaw.app, and the key works again at once.",
+    rest: [{ status: 403, code: "CLIENT_ARCHIVED" }],
+  },
+  {
     code: "WINDOW_CLOSED",
     surface: "tool_error",
     message: "The 24-hour customer service window is closed.",

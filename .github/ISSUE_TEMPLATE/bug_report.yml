@@ -1,0 +1,49 @@
+name: Bug report
+description: The MCP server does not work as its README describes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste an AI agent key (`zc_agent_`), a real contact's phone number or message text. Replace them with placeholders before you submit.
+
+        A problem with your ZapClaw account, plan, numbers or messages goes to support in the dashboard instead: https://app.zapclaw.app/support/new
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      description: The output of `npx @zapclaw/whatsapp-mcp --version`, or the image tag you run.
+      placeholder: 1.0.1
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: How you run it
+      options:
+        - npx (stdio)
+        - Claude Desktop extension (MCPB)
+        - Remote endpoint (mcp.zapclaw.app)
+        - Docker image
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client
+      description: For example Claude Desktop, Claude Code, Cursor, ChatGPT, Codex or n8n, with its version.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The tool you called and its arguments (without keys or personal data), what you expected, and what you got. If a tool returned an error, include its code and nextStep.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Optional. Remove keys and personal data first.
+      render: text

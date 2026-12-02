@@ -26,7 +26,7 @@ import { failureResult, loadFixtures, resultOf } from "../helpers/recording-clie
 import { readFileSync } from "node:fs";
 
 /** Codes the table maps that the pinned openapi.yaml does not name anywhere. */
-const NAMED_BY_THE_BACKEND_ONLY: readonly string[] = ["TEMPLATES_NOT_ALLOWED"];
+const NAMED_BY_THE_BACKEND_ONLY: readonly string[] = [];
 
 const CODE_WORD = /\b([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\b|\b(message_quota_exceeded|credit_balance_depleted)\b/g;
 
