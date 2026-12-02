@@ -231,7 +231,7 @@ export const readConversationTool = defineTool({
   inputSchema: z.strictObject({
     from: fromSchema.optional(),
     contact: contactSchema,
-    limit: limitSchema,
+    limit: limitSchema.describe("How many messages to return, 1 to 50 (default 20)."),
     cursor: cursorSchema.optional(),
   }),
   outputSchema: readConversationOutputSchema,

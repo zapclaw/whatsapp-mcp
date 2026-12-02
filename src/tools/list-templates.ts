@@ -45,7 +45,10 @@ export const listTemplatesTool = defineTool({
       .regex(/^[a-z]{2,3}(_[A-Z]{2})?$/)
       .describe("Only this language code, for example en_US or es_MX.")
       .optional(),
-    category: z.enum(["MARKETING", "UTILITY", "AUTHENTICATION"]).optional(),
+    category: z
+      .enum(["MARKETING", "UTILITY", "AUTHENTICATION"])
+      .describe("Only templates of this category: MARKETING, UTILITY or AUTHENTICATION.")
+      .optional(),
   }),
   outputSchema: listTemplatesOutputSchema,
   async handler(args, ctx) {

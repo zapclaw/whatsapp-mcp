@@ -103,8 +103,11 @@ export const listConversationsTool = defineTool({
   annotations: readOnlyAnnotations(true),
   inputSchema: z.strictObject({
     from: fromSchema.optional(),
-    limit: limitSchema,
-    waitingReplyOnly: z.boolean().default(false),
+    limit: limitSchema.describe("How many contacts to return, 1 to 50 (default 20)."),
+    waitingReplyOnly: z
+      .boolean()
+      .default(false)
+      .describe("When true, lists only the contacts waiting for a reply."),
     cursor: cursorSchema.optional(),
   }),
   outputSchema: listConversationsOutputSchema,

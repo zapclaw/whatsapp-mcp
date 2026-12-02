@@ -441,7 +441,7 @@ export const sendTextTool = defineTool({
     contact: contactSchema,
     text: z.string().min(1).max(4096).describe("The message text, 1 to 4,096 characters."),
     replyToMessageId: replyToMessageIdSchema.optional(),
-    dryRun: dryRunSchema,
+    dryRun: dryRunSchema.describe("When true, nothing is sent: returns what would happen."),
   }),
   outputSchema: sendOutputSchema,
   async handler(args, rawCtx) {

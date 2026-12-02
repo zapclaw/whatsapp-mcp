@@ -36,7 +36,7 @@ The server also offers one resource with the messaging rules and two prompts (re
 
 ## Setup
 
-Every snippet below uses the major pin `@1`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@1.0.1`.
+Every snippet below uses the major pin `@1`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@1.0.2`.
 
 ### Claude Code (stdio)
 

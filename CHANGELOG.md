@@ -2,6 +2,11 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 1.0.2
+
+- The registry entry (`server.json`) carries the ZapClaw icon, in 96 by 96 and 1000 by 1000 PNG, for clients and directories that show one.
+- Five tool arguments gain a description the model reads: `category` of `whatsapp_list_templates`, `limit` and `waitingReplyOnly` of `whatsapp_list_conversations`, `limit` of `whatsapp_read_conversation` and `dryRun` of `whatsapp_send_text`.
+
 ## 1.0.1
 
 - A key whose client was archived in an agency account now gets its own tool error, `CLIENT_ARCHIVED`, with the step that brings it back (restore the client in the dashboard), instead of the generic `INVALID_ARGUMENT`.
