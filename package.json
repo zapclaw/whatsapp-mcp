@@ -50,7 +50,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/express": "2.0.2",
-    "@modelcontextprotocol/server": "2.3.1",
+    "@modelcontextprotocol/server": "2.4.0",
     "@sentry/node": "11.20.0",
     "express": "5.3.0",
     "zod": "4.6.7"
