@@ -65,7 +65,7 @@
     "@types/node": "22.20.5",
     "ajv": "8.20.0",
     "openapi-typescript": "7.13.0",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "vitest": "5.1.2",
     "yaml": "2.9.1"
   }
