@@ -47,6 +47,7 @@ import {
   defineTool,
   dryRunSchema,
   fromSchema,
+  hasControlCharacters,
   ok,
   sendAnnotations,
   type ToolResult,
@@ -74,12 +75,18 @@ const isPlainHttpsLink = (text: string): boolean => {
  */
 export const httpsLinkSchema = z
   // Not z.url(): it silently drops tabs and line breaks from the value, so the text that was
-  // checked would not be the text that is sent. The regex below refuses them instead.
+  // checked would not be the text that is sent. The checks below refuse them instead.
   .string()
   .max(LINK_MAX_LENGTH)
-  // No space, no control character (C0 or C1), no Unicode format character (zero width, bidi override
-  // and isolate marks such as U+202E) and no line or paragraph separator: the checked text is the sent text.
-  .regex(/^https:\/\/[^\s\p{Cc}\p{Cf}\u2028\u2029]+$/u)
+  // The pattern is published in the tool's schema and each client compiles it with its own regex
+  // engine, so it keeps to syntax they all share and refuses spaces only. The refinement after it,
+  // which the schema does not carry, refuses control characters (C0 or C1), Unicode format
+  // characters (zero width, bidi override and isolate marks such as U+202E) and line or paragraph
+  // separators: the checked text is the sent text.
+  .regex(/^https:\/\/\S+$/)
+  .refine((text) => !hasControlCharacters(text), {
+    message: "Expected a link without control, invisible or direction override characters.",
+  })
   .refine(isPlainHttpsLink, { message: "Expected an https link without a user name or password." })
   .meta({ format: "uri" });
 

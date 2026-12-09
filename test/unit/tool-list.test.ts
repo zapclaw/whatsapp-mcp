@@ -93,6 +93,35 @@ describe("the registered catalog", () => {
   });
 });
 
+/** Every `pattern` string of a JSON Schema, at any depth. */
+const patternsOf = (node: unknown, found: string[] = []): string[] => {
+  if (Array.isArray(node)) {
+    for (const item of node) patternsOf(item, found);
+  } else if (node !== null && typeof node === "object") {
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "pattern" && typeof value === "string") found.push(value);
+      else patternsOf(value, found);
+    }
+  }
+  return found;
+};
+
+describe("the published schemas", () => {
+  it("keep every pattern to the regex syntax that the clients' engines share", async () => {
+    // A client compiles a pattern with its own regex engine, not with JavaScript's. Python's re
+    // refuses a Unicode property escape such as \p{Cc} ("bad escape \p"), Go's RE2 refuses \u
+    // escapes and has no lookbehind, and (?<name>) is JavaScript's spelling of a named group.
+    const tools = await list(keyAuth("assistant", ALL_SCOPES));
+    const patterns = tools.flatMap((tool) => [...patternsOf(tool.inputSchema), ...patternsOf(tool.outputSchema)]);
+    expect(patterns.length).toBeGreaterThan(0);
+    for (const pattern of patterns) {
+      expect(pattern, pattern).not.toMatch(/\\[pPu]|\(\?</);
+      expect(() => new RegExp(pattern), pattern).not.toThrow();
+      expect(() => new RegExp(pattern, "u"), pattern).not.toThrow();
+    }
+  });
+});
+
 describe("scope filtering", () => {
   const cases: Array<[string, Scope[]]> = [
     ["no scope", []],

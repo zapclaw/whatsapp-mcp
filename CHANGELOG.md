@@ -2,6 +2,13 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 2.0.3
+
+Makes the published tool schemas readable by clients whose regex engine is not JavaScript's. What the tools accept and do does not change.
+
+- The `url` of `whatsapp_send_media` and the `headerMediaUrl` of `whatsapp_send_template` publish the pattern `^https:\/\/\S+$`. The previous pattern used Unicode property escapes (`\p{Cc}`, `\p{Cf}`), which Python's `re` and other regex engines refuse, so a client that compiles the patterns of a tool list could fail to read it. The server still refuses a link with a control character, a zero width or direction override character, or a line or paragraph separator.
+- README: the exact version form of the setup pin names this version; it still named 2.0.1.
+
 ## 2.0.2
 
 Answers the checks of the Claude Connectors Directory. Which tools a connection lists and what they do do not change.

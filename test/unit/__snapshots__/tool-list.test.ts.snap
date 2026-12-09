@@ -1862,7 +1862,7 @@ exports[`the registered catalog > serves a stable snapshot of the whole list in 
           "description": "An https link to the image, video or document of a template whose header is media. Meta downloads it; ZapClaw never does.",
           "format": "uri",
           "maxLength": 2000,
-          "pattern": "^https:\\/\\/[^\\s\\p{Cc}\\p{Cf}\\u2028\\u2029]+$",
+          "pattern": "^https:\\/\\/\\S+$",
           "type": "string",
         },
         "language": {
@@ -2242,7 +2242,7 @@ exports[`the registered catalog > serves a stable snapshot of the whole list in 
           "description": "An https link to the file. Meta downloads it from there, so it must be reachable without a login. Only https links are accepted; uploaded media ids are not supported.",
           "format": "uri",
           "maxLength": 2000,
-          "pattern": "^https:\\/\\/[^\\s\\p{Cc}\\p{Cf}\\u2028\\u2029]+$",
+          "pattern": "^https:\\/\\/\\S+$",
           "type": "string",
         },
       },

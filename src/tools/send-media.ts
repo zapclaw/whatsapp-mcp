@@ -37,6 +37,7 @@ import {
   defineTool,
   dryRunSchema,
   fromSchema,
+  hasControlCharacters,
   replyToMessageIdSchema,
   sendAnnotations,
   type ToolResult,
@@ -47,15 +48,6 @@ export const SEND_MEDIA_PATH = "/api/v1/send/media";
 
 /** The kinds of file the tool sends (plan M5.3 tool 9). A sticker is not among them. */
 export const MEDIA_TYPES = ["image", "document", "video", "audio"] as const;
-
-/**
- * A file name may not hold a control character (C0 or C1), a Unicode format character (zero width
- * space, the bidi marks, embeddings, overrides and isolates such as U+202E, the byte order mark) or a
- * line or paragraph separator: the contact and the human approver would see a different name than the
- * one that is sent, for example an extension spoofed by a right to left override. A caption may keep
- * its line breaks, so it is not checked.
- */
-const hasControlCharacters = (text: string): boolean => /[\p{Cc}\p{Cf}\u2028\u2029]/u.test(text);
 
 export const sendMediaTool = defineTool({
   name: "whatsapp_send_media",
@@ -74,6 +66,9 @@ export const sendMediaTool = defineTool({
         "An https link to the file. Meta downloads it from there, so it must be reachable without a login. Only https links are accepted; uploaded media ids are not supported.",
       ),
       caption: z.string().max(1024).describe("Not allowed for audio.").optional(),
+      // No control or format character in a file name: the contact and the human approver would see
+      // a different name than the one that is sent, for example an extension spoofed by a right to
+      // left override. A caption may keep its line breaks, so it is not checked.
       filename: z
         .string()
         .max(240)

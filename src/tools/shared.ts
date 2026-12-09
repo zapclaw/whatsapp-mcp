@@ -256,6 +256,15 @@ export const replyToMessageIdSchema = z
   );
 
 /**
+ * True when the text holds a control character (C0 or C1), a Unicode format character (zero width
+ * space, the bidi marks, embeddings, overrides and isolates such as U+202E, the byte order mark) or
+ * a line or paragraph separator: characters a person does not see, or that change how the text
+ * around them reads. Checked in a refinement, never in a published pattern: \p{...} is JavaScript
+ * syntax that other clients' regex engines refuse (see httpsLinkSchema).
+ */
+export const hasControlCharacters = (text: string): boolean => /[\p{Cc}\p{Cf}\u2028\u2029]/u.test(text);
+
+/**
  * The success result of a tool (plan M3 server conventions): `structuredContent`
  * plus the same JSON as one text block, for clients that predate structured
  * output. Both are built from one serialization, so they cannot disagree, and a
