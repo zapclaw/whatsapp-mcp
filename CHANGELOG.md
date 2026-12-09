@@ -2,6 +2,14 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 2.0.2
+
+Answers the checks of the Claude Connectors Directory. Which tools a connection lists and what they do do not change.
+
+- Every tool repeats its title in `annotations.title`, where Anthropic's directory reads the name it shows for the tool. The tool's own `title` stays as it was.
+- `whatsapp_send_media` states Meta's size caps (image 5 MB, video and audio 16 MB, document 100 MB) and links the API reference of the send, `https://zapclaw.app/docs.html#send-media`.
+- README: the consent screen leaves Read your conversations unchecked for every app, not only for an app that declared its own name.
+
 ## 2.0.1
 
 Gets the server ready for the Claude Connectors Directory and OpenAI's plugin directory. How a connection signs in and which tools it lists do not change.

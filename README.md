@@ -131,7 +131,7 @@ Version 2 adds sign in with OAuth to the remote endpoint `https://mcp.zapclaw.ap
 
 What you approve:
 
-- The consent screen at `https://app.zapclaw.app/oauth/authorize` shows the app name, whether ZapClaw could verify it or the app only declared its own name, and the three scopes `account:read`, `conversations:read` and `messages:send`. Reading conversations starts unchecked for an app that only declared its own name and does not run on your computer.
+- The consent screen at `https://app.zapclaw.app/oauth/authorize` shows the app name, whether ZapClaw could verify it or the app only declared its own name, and the three scopes `account:read`, `conversations:read` and `messages:send`. Reading conversations starts unchecked for every app: tick it only if the app needs it.
 - The connection belongs to exactly one client of your organization and starts in assistant mode, like an agent key. Sends can be held for a person's approval in ZapClaw.
 - The connection lists only the tools its scopes allow. To widen it, authorize again.
 - A connection ends 90 days after it was granted at the latest, and then you authorize again.

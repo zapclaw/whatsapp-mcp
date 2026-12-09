@@ -61,7 +61,7 @@ export const sendMediaTool = defineTool({
   name: "whatsapp_send_media",
   title: "Send a WhatsApp file",
   description:
-    "Sends one image, document, video or audio file from one of your numbers to one contact, by an https link that Meta downloads. Like text, it only works while the contact's 24-hour customer service window is open. The file reaches a real person, cannot be recalled and may be billed by Meta. Depending on this connection's limits the send can be refused or held until a person approves it in ZapClaw; the result says which. Set dryRun to true to check what would happen without sending.",
+    "Sends one image, document, video or audio file from one of your numbers to one contact, by an https link that Meta downloads (size caps: image 5 MB, video and audio 16 MB, document 100 MB; API reference: https://zapclaw.app/docs.html#send-media). Like text, it only works while the contact's 24-hour customer service window is open. The file reaches a real person, cannot be recalled and may be billed by Meta. Depending on this connection's limits the send can be refused or held until a person approves it in ZapClaw; the result says which. Set dryRun to true to check what would happen without sending.",
   scope: "messages:send",
   annotations: sendAnnotations(),
   assistantMeta: ASSISTANT_CONFIRMATION_META,

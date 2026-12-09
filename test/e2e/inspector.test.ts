@@ -186,6 +186,7 @@ const runInspector = (envOptions: readonly string[], env: Record<string, string>
 /** The tools of one printed listing, as the Inspector wrote them. */
 interface PrintedTool {
   readonly name: string;
+  readonly title?: string;
   readonly annotations?: Readonly<Record<string, unknown>>;
   readonly _meta?: Readonly<Record<string, unknown>>;
 }
@@ -204,7 +205,9 @@ const expectListing = (run: InspectorRun, expected: readonly ExpectedTool[]): vo
   tools.forEach((tool, index) => {
     const want = expected[index];
     if (want === undefined) throw new Error(`No expected tool at ${index}.`);
-    expect(tool.annotations, `${tool.name} annotations`).toEqual(want.annotations);
+    expect(tool.title, `${tool.name} title`).toEqual(expect.any(String));
+    // annotations.title repeats the title: Anthropic's directory reads the listing name there.
+    expect(tool.annotations, `${tool.name} annotations`).toEqual({ ...want.annotations, title: tool.title });
     if (want.meta === undefined) expect(tool._meta, `${tool.name} _meta`).toBeUndefined();
     else expect(tool._meta, `${tool.name} _meta`).toEqual(want.meta);
   });

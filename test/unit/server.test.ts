@@ -309,7 +309,8 @@ describe("keyless context (plan M12.2 startup step 2)", () => {
       if (SEND_TOOLS.includes(name)) expect(tool._meta).toEqual(SENDS_META);
       else if (name === "whatsapp_read_conversation") expect(tool._meta).toEqual({ [META_MAX_RESULT_SIZE_CHARS]: 20_000 });
       else expect(tool._meta).toBeUndefined();
-      expect(tool.annotations).toEqual(annotationsOf(name));
+      // annotations.title repeats the title: Anthropic's directory reads the listing name there.
+      expect(tool.annotations).toEqual({ ...annotationsOf(name), title: `Title of ${name}` });
       expect(tool.title).toBe(`Title of ${name}`);
     }
   });

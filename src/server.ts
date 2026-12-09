@@ -407,7 +407,9 @@ const buildServer = (options: PreparedOptions, era: ProtocolEra | undefined): Mc
         description: tool.description,
         inputSchema: tool.inputSchema,
         outputSchema: tool.outputSchema,
-        annotations: tool.annotations,
+        // The same title again inside the annotations: Anthropic's directory reads the listing
+        // name from annotations.title, while other clients read the tool's own title.
+        annotations: { ...tool.annotations, title: tool.title },
         ...(meta === undefined ? {} : { _meta: meta }),
       },
       async (args: unknown, sdk: ServerContext): Promise<ToolResult> => {
