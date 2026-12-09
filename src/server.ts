@@ -91,6 +91,15 @@ export const SERVER_NAME = "zapclaw-whatsapp-mcp";
  */
 export const SERVER_TITLE = "ZapClaw";
 
+/**
+ * `serverInfo.icons`: ZapClaw's icon as the remote endpoint serves it (http/app.ts ICON_PATH), the
+ * mark on a white square that stays legible on light and dark themes.
+ */
+export const SERVER_ICONS = [{ src: "https://mcp.zapclaw.app/icon.png", mimeType: "image/png", sizes: ["256x256"] }];
+
+/** `serverInfo.websiteUrl`. */
+export const SERVER_WEBSITE_URL = "https://zapclaw.app/whatsapp-mcp-server.html";
+
 /** `ttlMs` of every list result: five minutes (plan M3 server conventions). */
 export const LIST_TTL_MS = 5 * 60 * 1000;
 
@@ -378,7 +387,7 @@ const buildServer = (options: PreparedOptions, era: ProtocolEra | undefined): Mc
   const { auth } = options;
   const holdState = auth.kind === "keyless" ? undefined : auth.credential.holdState;
   const server = new McpServer(
-    { name: SERVER_NAME, title: SERVER_TITLE, version: options.version },
+    { name: SERVER_NAME, title: SERVER_TITLE, version: options.version, icons: SERVER_ICONS, websiteUrl: SERVER_WEBSITE_URL },
     {
       capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, prompts: { listChanged: false } },
       instructions: SERVER_INSTRUCTIONS,

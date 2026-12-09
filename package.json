@@ -1,6 +1,6 @@
 {
   "name": "@zapclaw/whatsapp-mcp",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "WhatsApp MCP server on the official Cloud API, with Coexistence",
   "mcpName": "app.zapclaw/whatsapp",
   "type": "module",
@@ -46,7 +46,8 @@
     "test:e2e": "npm run build && vitest run test/e2e",
     "test:stub": "node --test stub/stub.test.mjs",
     "gen:types": "openapi-typescript openapi/openapi.yaml -o src/api/types.gen.ts",
-    "pack:mcpb": "node .github/scripts/build-mcpb.mjs"
+    "pack:mcpb": "node .github/scripts/build-mcpb.mjs",
+    "gen:icons": "node .github/scripts/embed-icons.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/express": "2.0.2",

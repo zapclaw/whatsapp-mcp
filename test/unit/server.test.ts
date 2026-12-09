@@ -18,8 +18,10 @@ import {
   KEY_INFO_TTL_MS,
   KEY_SETUP_REASONS,
   LIST_TTL_MS,
+  SERVER_ICONS,
   SERVER_NAME,
   SERVER_TITLE,
+  SERVER_WEBSITE_URL,
   accessFromKeyInfo,
   createServerFactory,
   createZapclawServer,
@@ -574,7 +576,13 @@ describe("instructions, resource and prompts (MCPP-07)", () => {
     for (const auth of [{ kind: "keyless" } as ServerAuth, { kind: "deferred", credential: fakeCredential().binding } as ServerAuth]) {
       const client = await connectLegacy(createZapclawServer(options(auth, makeTools([]))));
       expect(client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
-      expect(client.getServerVersion()).toMatchObject({ name: SERVER_NAME, title: SERVER_TITLE, version: "1.0.0" });
+      expect(client.getServerVersion()).toMatchObject({
+        name: SERVER_NAME,
+        title: SERVER_TITLE,
+        version: "1.0.0",
+        icons: SERVER_ICONS,
+        websiteUrl: SERVER_WEBSITE_URL,
+      });
       const { resources } = await client.listResources();
       expect(resources.map((r) => r.uri)).toEqual([MESSAGING_RULES_URI]);
       const { prompts } = await client.listPrompts();

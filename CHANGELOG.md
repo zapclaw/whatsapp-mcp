@@ -2,6 +2,14 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 2.0.4
+
+Gives the connector an icon that reads well on light and dark themes. What the tools accept and do does not change.
+
+- The remote endpoint serves ZapClaw's icon, the mark on a white square, at `https://mcp.zapclaw.app/icon.png` (256 by 256) and at `/favicon.ico`. Claude and its connector directory show a connector's favicon, and the site's favicon showed only its red claw on dark themes.
+- `serverInfo` names that icon (`icons`) and the server's page (`websiteUrl`), for clients that show them.
+- The registry entry (`server.json`) points its icon to the same file.
+
 ## 2.0.3
 
 Makes the published tool schemas readable by clients whose regex engine is not JavaScript's. What the tools accept and do does not change.

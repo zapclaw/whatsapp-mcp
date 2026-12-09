@@ -8,7 +8,9 @@ import { loadServeConfig, type ServeConfig } from "../../src/config.js";
 import {
   EDGE_LIMIT_CALLS,
   EDGE_LIMIT_WINDOW_MS,
+  FAVICON_PATH,
   HEALTH_PATH,
+  ICON_PATH,
   MCP_PATH,
   OPENAI_APPS_CHALLENGE_PATH,
   countToolCalls,
@@ -22,6 +24,7 @@ import {
   type ListeningServeApp,
   type ServeAppDeps,
 } from "../../src/http/app.js";
+import { FAVICON_ICO, ICON_PNG } from "../../src/http/icon.js";
 import type { KeyAccess, ZapclawServerOptions } from "../../src/server.js";
 
 // ---------------------------------------------------------------------------------------------
@@ -162,6 +165,7 @@ interface RawResponse {
   readonly status: number;
   readonly headers: Record<string, string | string[] | undefined>;
   readonly text: string;
+  readonly bytes: Buffer;
 }
 
 /** A raw HTTP request, so the test controls Host and Origin. */
@@ -181,7 +185,10 @@ const send = (
       (res) => {
         const chunks: Buffer[] = [];
         res.on("data", (chunk: Buffer) => chunks.push(chunk));
-        res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, text: Buffer.concat(chunks).toString("utf8") }));
+        res.on("end", () => {
+          const bytes = Buffer.concat(chunks);
+          resolve({ status: res.statusCode ?? 0, headers: res.headers, text: bytes.toString("utf8"), bytes });
+        });
         res.on("error", reject);
       },
     );
@@ -892,6 +899,56 @@ describe("the OpenAI domain challenge route", () => {
     const records = h.lines.map((line) => JSON.parse(line) as Record<string, unknown>);
     expect(records.find((record) => record["status"] === 200)).toMatchObject({ route: OPENAI_APPS_CHALLENGE_PATH, method: "GET" });
     expect(h.lines.join("\n")).not.toContain(TOKEN);
+  });
+});
+
+describe("the icon routes", () => {
+  const ROUTES = [
+    { path: ICON_PATH, type: "image/png", bytes: ICON_PNG },
+    { path: FAVICON_PATH, type: "image/x-icon", bytes: FAVICON_ICO },
+  ];
+
+  it("are the paths clients and directories ask a host for", () => {
+    expect(ICON_PATH).toBe("/icon.png");
+    expect(FAVICON_PATH).toBe("/favicon.ico");
+  });
+
+  it("answer the icon bytes, cached for a day, with no credential and outside the Host check", async () => {
+    const h = await start();
+    for (const route of ROUTES) {
+      for (const headers of [{}, { host: "mcp.zapclaw.app" }, { host: "localhost:8080" }]) {
+        const res = await send(h.port, { method: "GET", path: route.path, headers });
+        expect(res.status, route.path).toBe(200);
+        expect(res.headers["content-type"]).toBe(route.type);
+        expect(res.headers["cache-control"]).toBe("public, max-age=86400");
+        expect(res.bytes.equals(route.bytes)).toBe(true);
+      }
+      const head = await send(h.port, { method: "HEAD", path: route.path });
+      expect(head.status).toBe(200);
+      expect(head.bytes).toHaveLength(0);
+    }
+    expect(h.authCalls.count).toBe(0);
+    expect(h.built).toHaveLength(0);
+  });
+
+  it("serve the icons at those exact paths and to GET only", async () => {
+    const h = await start();
+    for (const path of ["/ICON.png", "/favicon.png", "/icon.png.bak", "/assets/icon.png"]) {
+      const res = await send(h.port, { method: "GET", path });
+      expect(res.status, path).toBe(404);
+    }
+    const post = await send(h.port, { method: "POST", path: ICON_PATH, headers: { "content-type": "application/json" }, body: "{}" });
+    expect(post.status).toBe(404);
+  });
+
+  it("log the route by name", async () => {
+    const h = await start();
+    await send(h.port, { method: "GET", path: ICON_PATH });
+    await send(h.port, { method: "GET", path: FAVICON_PATH });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const records = h.lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(records.map((record) => record["route"])).toEqual([ICON_PATH, FAVICON_PATH]);
+    expect(records.every((record) => record["status"] === 200)).toBe(true);
   });
 });
 

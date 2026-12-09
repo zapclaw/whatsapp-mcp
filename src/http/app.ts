@@ -27,6 +27,10 @@
  *   `Cache-Control: no-store`, so a new token is live as soon as the service restarts with it.
  *   Like `/healthz` it sits outside the Host check; it reveals only the token, which is not a
  *   secret. Without the variable the path is not served (404).
+ * - `GET /icon.png` and `GET /favicon.ico`: ZapClaw's icon (http/icon.ts), the mark on a white
+ *   square, cached for a day. Claude and its directory show a connector's favicon, and serverInfo
+ *   names /icon.png for the clients that read MCP icons. Like `/healthz` they sit outside the Host
+ *   check; they reveal nothing.
  *
  * HOST AND ORIGIN. `createMcpExpressApp({ host: '0.0.0.0', allowedHosts, allowedOrigins })` adds
  * `express.json()` and the DNS rebinding guards. Both lists are the hostnames that config.ts derives
@@ -62,9 +66,9 @@
  * accepted (`/mcp/` is `/mcp`), and `routeOf` follows the same rule.
  *
  * LOGS. One JSON line per request on stdout: time, level, method, route (`/mcp`, `/healthz`, the
- * metadata path in stage 2, the challenge path while it is served, or `other`, never the raw path,
- * which a confused client may fill with a key), status, duration,
- * the JSON-RPC method names (known names only, others as `other`), the tool name (TOOL_ORDER names
+ * icon paths, the metadata path in stage 2, the challenge path while it is served, or `other`,
+ * never the raw path, which a confused client may fill with a key), status, duration, the
+ * JSON-RPC method names (known names only, others as `other`), the tool name (TOOL_ORDER names
  * only), and the first 12 hex characters of the key hash. Never a body, a header value, a key or a
  * query string. Error lines carry only the error name.
  */
@@ -83,6 +87,7 @@ import type { ServeConfig } from "../config.js";
 import { createHoldStateCodec, type CredentialRef } from "../safety/state.js";
 import type { CredentialBinding, KeyAccess, ServerAuth, ZapclawServerOptions } from "../server.js";
 import { TOOL_ORDER } from "../toolOrder.js";
+import { FAVICON_ICO, ICON_PNG } from "./icon.js";
 import { protectedResourceMetadataOf, protectedResourceMetadataUrlOf } from "./introspection.js";
 
 /** Tool calls one key hash may make in one window (plan M12.3, operations). */
@@ -105,6 +110,15 @@ export const HEALTH_PATH = "/healthz";
 
 /** Where OpenAI's plugin portal reads its domain verification token. */
 export const OPENAI_APPS_CHALLENGE_PATH = "/.well-known/openai-apps-challenge";
+
+/** ZapClaw's icon, 256 by 256 PNG; serverInfo names it (server.ts SERVER_ICONS). */
+export const ICON_PATH = "/icon.png";
+
+/** The same icon as a favicon, the file browsers and directories ask a host for. */
+export const FAVICON_PATH = "/favicon.ico";
+
+/** How long a client may keep the icon: one day. */
+const ICON_CACHE_CONTROL = "public, max-age=86400";
 
 /** Hex characters of the key hash a log line carries. */
 const LOG_KEY_PREFIX_LENGTH = 12;
@@ -589,6 +603,8 @@ export const createServeApp = (deps: ServeAppDeps): Express => {
     metadata === undefined ? undefined : new URL(protectedResourceMetadataUrlOf(config.resourceUrl)).pathname;
   const challenge = config.openaiAppsChallenge;
   const servedRoutes: readonly string[] = [
+    ICON_PATH,
+    FAVICON_PATH,
     ...(metadataPath === undefined ? [] : [metadataPath]),
     ...(challenge === undefined ? [] : [OPENAI_APPS_CHALLENGE_PATH]),
   ];
@@ -654,6 +670,18 @@ export const createServeApp = (deps: ServeAppDeps): Express => {
   root.get(HEALTH_PATH, (_req: Request, res: Response) => {
     res.setHeader("Cache-Control", "no-store");
     res.status(200).json({ status: "ok", version });
+  });
+
+  root.get(ICON_PATH, (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", ICON_CACHE_CONTROL);
+    res.setHeader("Content-Type", "image/png");
+    res.status(200).send(ICON_PNG);
+  });
+
+  root.get(FAVICON_PATH, (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", ICON_CACHE_CONTROL);
+    res.setHeader("Content-Type", "image/x-icon");
+    res.status(200).send(FAVICON_ICO);
   });
 
   if (challenge !== undefined) {
