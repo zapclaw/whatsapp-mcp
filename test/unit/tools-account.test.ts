@@ -150,7 +150,7 @@ describe("descriptions and annotations (plan M5.1, M5.3)", () => {
       expect(tool.name).toBe(name);
       expect(tool.title).toBe(title);
       expect(tool.scope).toBe("account:read");
-      expect(tool.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
+      expect(tool.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
       expect(tool.meta).toBeUndefined();
       expect(tool.assistantMeta).toBeUndefined();
     }

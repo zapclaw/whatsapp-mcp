@@ -66,12 +66,30 @@ describe("messaging rules resource", () => {
       /Groups are not supported/,
       /limits/i,
       /approval/i,
-      /general purpose assistant/i,
+      /general-purpose AI assistant/i,
     ]) {
       expect(MESSAGING_RULES_TEXT).toMatch(topic);
     }
     expect(MESSAGING_RULES_TEXT).not.toMatch(/\d{8,}/);
     expect(MESSAGING_RULES_TEXT).not.toMatch(/@\w+\.\w+/);
+  });
+
+  it("states the rule of Terms 4.4 on AI as the main service of a number, and the AI rules of Terms 4", () => {
+    for (const fact of [
+      /section 4\.4, https:\/\/zapclaw\.app\/terms\.html#ai-main-service/,
+      /as the main service of a WhatsApp number/,
+      /whether the AI is itself the main thing the number offers/,
+      /pay for it makes no difference/,
+      /Allowed: a store's agent/,
+      /Not allowed: a number whose main offer is that anyone can ask an AI anything/,
+      /at least 15 days/,
+      /not by reading messages/,
+      /reach a person/,
+      /talking to an AI/,
+      /train or improve an AI model/,
+    ]) {
+      expect(MESSAGING_RULES_TEXT).toMatch(fact);
+    }
   });
 });
 

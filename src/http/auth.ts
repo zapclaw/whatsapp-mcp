@@ -824,7 +824,7 @@ const ACCOUNT_TEXT: Readonly<Record<AccountRefusalCode, { message: string; nextS
   },
   CLIENT_SUSPENDED: {
     message: "This client is suspended: the plan has no room for it.",
-    nextStep: "The account owner can upgrade the plan or free a client at https://app.zapclaw.app.",
+    nextStep: "The account owner can see why and free a client at https://app.zapclaw.app.",
   },
   CLIENT_ARCHIVED: {
     message: "This client is archived.",

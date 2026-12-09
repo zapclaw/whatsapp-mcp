@@ -10,6 +10,7 @@ import {
   EDGE_LIMIT_WINDOW_MS,
   HEALTH_PATH,
   MCP_PATH,
+  OPENAI_APPS_CHALLENGE_PATH,
   countToolCalls,
   createEdgeLimiter,
   createServeApp,
@@ -823,6 +824,74 @@ describe("stage 2: the Protected Resource Metadata route", () => {
     expect(routeOf(`${PRM_PATH}/`, [PRM_PATH])).toBe(PRM_PATH);
     expect(routeOf(PRM_PATH.toUpperCase(), [PRM_PATH])).toBe("other");
     expect(routeOf("/mcp", [PRM_PATH])).toBe("/mcp");
+  });
+});
+
+describe("the OpenAI domain challenge route", () => {
+  /** A placeholder of the token's shape; OpenAI's real token goes into no file. */
+  const TOKEN = "challenge-token-placeholder-0001";
+  const withChallenge = (): ServeConfig =>
+    loadServeConfig({
+      NODE_ENV: "test",
+      MCP_PUBLIC_URL: "http://127.0.0.1:8080",
+      ZAPCLAW_API_URL: "http://127.0.0.1:9",
+      OPENAI_APPS_CHALLENGE: TOKEN,
+    });
+
+  it("is the path OpenAI's plugin portal reads", () => {
+    expect(OPENAI_APPS_CHALLENGE_PATH).toBe("/.well-known/openai-apps-challenge");
+  });
+
+  it("answers 404 without OPENAI_APPS_CHALLENGE", async () => {
+    const h = await start();
+    const res = await send(h.port, { method: "GET", path: OPENAI_APPS_CHALLENGE_PATH });
+    expect(res.status).toBe(404);
+    expect(JSON.parse(res.text)).toEqual({ error: "Not found.", code: "NOT_FOUND" });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(JSON.parse(h.lines[0] ?? "{}")).toMatchObject({ route: "other", status: 404 });
+    expect(h.authCalls.count).toBe(0);
+  });
+
+  it("answers exactly the token as plain text, not cached, with no credential and outside the Host check", async () => {
+    const h = await start({ config: withChallenge() });
+    for (const headers of [{}, { host: "mcp.zapclaw.app" }, { host: "localhost:8080" }]) {
+      const res = await send(h.port, { method: "GET", path: OPENAI_APPS_CHALLENGE_PATH, headers });
+      expect(res.status).toBe(200);
+      expect(res.text).toBe(TOKEN);
+      expect(res.headers["content-type"]).toBe("text/plain; charset=utf-8");
+      expect(res.headers["cache-control"]).toBe("no-store");
+    }
+    const head = await send(h.port, { method: "HEAD", path: OPENAI_APPS_CHALLENGE_PATH });
+    expect(head.status).toBe(200);
+    expect(head.text).toBe("");
+    expect(h.authCalls.count).toBe(0);
+    expect(h.built).toHaveLength(0);
+  });
+
+  it("serves the token at that exact path and to GET only", async () => {
+    const h = await start({ config: withChallenge() });
+    for (const path of [`${OPENAI_APPS_CHALLENGE_PATH}x`, OPENAI_APPS_CHALLENGE_PATH.toUpperCase(), "/openai-apps-challenge"]) {
+      const res = await send(h.port, { method: "GET", path });
+      expect(res.status, path).toBe(404);
+      expect(res.text).not.toContain(TOKEN);
+    }
+    const post = await send(h.port, {
+      method: "POST",
+      path: OPENAI_APPS_CHALLENGE_PATH,
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    expect(post.status).toBe(404);
+    expect(post.text).not.toContain(TOKEN);
+  });
+
+  it("logs the route by name and never the token", async () => {
+    const h = await start({ config: withChallenge() });
+    await send(h.port, { method: "GET", path: OPENAI_APPS_CHALLENGE_PATH });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const records = h.lines.map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(records.find((record) => record["status"] === 200)).toMatchObject({ route: OPENAI_APPS_CHALLENGE_PATH, method: "GET" });
+    expect(h.lines.join("\n")).not.toContain(TOKEN);
   });
 });
 

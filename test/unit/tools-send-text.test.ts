@@ -457,6 +457,33 @@ describe("whatsapp_send_text: the sending number", () => {
     expect(calls(request).every((r) => r.method === "GET")).toBe(true);
   });
 
+  it("answers CREDENTIAL_INVALID in the words of the connection's credential when the key lookup is refused", async () => {
+    const revoked: ApiFailure = {
+      ok: false,
+      kind: "http",
+      status: 401,
+      code: null,
+      body: { error: "Invalid or expired access token" },
+      retryAfterSeconds: null,
+      message: "HTTP error",
+    };
+    const cases = [
+      ["agentKey", "https://app.zapclaw.app/api-keys"],
+      ["internalToken", "https://app.zapclaw.app/settings/connected-apps"],
+    ] as const;
+    for (const [credential, where] of cases) {
+      const { request, ctx } = harness(revoked);
+      const client = { ...ctx.client, credential } as ApiClient;
+      const result = await sendTextTool.handler(sendTextTool.inputSchema.parse({ contact: CONTACT, text: "hi there" }), {
+        ...ctx,
+        client,
+      } as ToolContext);
+      expect(errorCode(result), credential).toBe("CREDENTIAL_INVALID");
+      expect(JSON.parse((result as { content: { text: string }[] }).content[0]!.text).error.nextStep).toContain(where);
+      expect(calls(request).some((r) => r.method === "POST")).toBe(false);
+    }
+  });
+
   it("asks for from when the key lookup is not allowed", async () => {
     const { request, result } = await run(
       sendTextTool,
@@ -615,9 +642,10 @@ describe("whatsapp_mark_read", () => {
     expect(markReadTool.name).toBe("whatsapp_mark_read");
     expect(markReadTool.title).toBe("Mark a message as read");
     expect(markReadTool.scope).toBe("messages:send");
+    // Destructive: a read receipt cannot be taken back and the contact sees it.
     expect(markReadTool.annotations).toEqual({
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: true,
       openWorldHint: true,
     });

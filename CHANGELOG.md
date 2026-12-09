@@ -2,6 +2,18 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 2.0.1
+
+Gets the server ready for the Claude Connectors Directory and OpenAI's plugin directory. How a connection signs in and which tools it lists do not change.
+
+- The display name is now ZapClaw: `serverInfo.title`, the `title` of the registry entry, the Claude Desktop bundle and the Cursor plugin. WhatsApp's brand rules keep WhatsApp out of another company's product name, so it stays in the descriptions only. The technical names do not change: `@zapclaw/whatsapp-mcp`, `app.zapclaw/whatsapp`, `zapclaw-whatsapp-mcp` and `zapclaw-whatsapp.mcpb`.
+- Every tool states `readOnlyHint`, `destructiveHint` and `openWorldHint`. The seven read tools now say `destructiveHint: false`, and `whatsapp_mark_read` says `destructiveHint: true`, because a read receipt cannot be taken back and the contact sees it. Some clients ask for a confirmation before a destructive tool runs.
+- A client suspended because its organization is over the plan's client limit gets its own tool error, `CLIENT_SUSPENDED`, instead of `QUOTA_EXCEEDED`.
+- `QUOTA_EXCEEDED`, `CREDIT_DEPLETED` and the `CLIENT_SUSPENDED` answer of the remote endpoint point to the ZapClaw dashboard and no longer mention an upgrade. `CREDIT_DEPLETED` no longer repeats the text of the plan's allowance.
+- On an OAuth connection, `SCOPE_MISSING` says to sign in to ZapClaw again from the MCP client and allow the permission, and points to Connected apps; `CREDENTIAL_INVALID` says to sign in again instead of naming an AI agent key.
+- The messaging rules resource states what ZapClaw's terms allow: AI agents that serve a business's own customers, never an AI technology offered as the main service of a WhatsApp number, with the notice that people are talking to an AI, a way to reach a person and no training of AI models on the data.
+- The remote endpoint answers OpenAI's domain check at `/.well-known/openai-apps-challenge` with the token set in `OPENAI_APPS_CHALLENGE`. Without the variable the path answers 404.
+
 ## 2.0.0
 
 Adds sign in with OAuth to the remote endpoint. The local stdio package and AI agent keys work as they did in version 1.

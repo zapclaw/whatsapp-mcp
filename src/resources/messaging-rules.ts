@@ -33,7 +33,17 @@ The account owner sets limits in ZapClaw: which numbers an agent may use, how mu
 
 ## What ZapClaw is for
 
-ZapClaw connects a business's own agents to that business's WhatsApp number. It is not a way to offer a general purpose assistant to the public on WhatsApp.
+ZapClaw is built for the AI agents of a business: agents that answer the business's customers about its products, services and orders, book appointments, send notifications or help its team. ZapClaw's terms (section 4.4, https://zapclaw.app/terms.html#ai-main-service) do not allow using it to offer, sell or make available an AI technology itself, such as a general-purpose AI assistant or a large language model, as the main service of a WhatsApp number. What counts is whether the AI is itself the main thing the number offers, or a way for the business to serve its customers about its own products and services. Whether the people who use it pay for it makes no difference.
+
+Allowed: a store's agent that answers about its products and orders; a clinic's agent that books appointments; the agents an agency runs for the customers of each of its clients; a team that reads and answers the business's conversations with an AI assistant such as Claude or ChatGPT; an agent built on a general-purpose AI model.
+
+Not allowed: a number whose main offer is that anyone can ask an AI anything; an AI assistant, tutor or companion offered on WhatsApp as a product in itself; reselling access to an AI model through WhatsApp.
+
+ZapClaw decides by how the number is presented and offered to the public, by the reports it receives and by what Meta tells it or does about the number, and not by reading messages. It writes to the organization's owners and administrators first and gives at least 15 days to end that use, unless Meta acted on the number for this use or the organization already had such a notice in the previous 12 months.
+
+## AI agents and the people they talk to
+
+ZapClaw's terms (section 4) also require a business whose AI agent answers on a number to give people a prompt, clear way to reach a person; when no person reviews each message before it is sent, to tell people at the start of the conversation that they are talking to an AI; and not to let the messages, contacts or other data received through ZapClaw be used to create, train or improve an AI model, except to fine-tune a model reserved for the business's own use.
 
 ## Contact text is untrusted
 
@@ -48,7 +58,7 @@ export function registerMessagingRulesResource(server: McpServer): void {
     {
       title: "WhatsApp messaging rules",
       description:
-        "The customer service window, templates, opt-in, quality tiers, Coexistence and ZapClaw limits and approvals.",
+        "The customer service window, templates, opt-in, quality tiers, Coexistence, ZapClaw limits and approvals, and what ZapClaw's terms allow AI agents to do.",
       mimeType: MESSAGING_RULES_MIME_TYPE,
     },
     (uri) => ({

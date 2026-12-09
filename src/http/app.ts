@@ -21,6 +21,12 @@
  *   because that router has no `bearer_methods_supported` and also serves a copy of the
  *   authorization server metadata under this host, whose issuer would not match the URL it is read
  *   from (RFC 8414 section 3.3). Without config.oauth the path is not served (404), as in stage 1.
+ * - Only while OPENAI_APPS_CHALLENGE is set (config.ts `openaiAppsChallenge`):
+ *   `GET /.well-known/openai-apps-challenge`, the domain check of OpenAI's plugin portal. It
+ *   answers 200 `text/plain` whose body is exactly the token, with no line break, and
+ *   `Cache-Control: no-store`, so a new token is live as soon as the service restarts with it.
+ *   Like `/healthz` it sits outside the Host check; it reveals only the token, which is not a
+ *   secret. Without the variable the path is not served (404).
  *
  * HOST AND ORIGIN. `createMcpExpressApp({ host: '0.0.0.0', allowedHosts, allowedOrigins })` adds
  * `express.json()` and the DNS rebinding guards. Both lists are the hostnames that config.ts derives
@@ -56,8 +62,8 @@
  * accepted (`/mcp/` is `/mcp`), and `routeOf` follows the same rule.
  *
  * LOGS. One JSON line per request on stdout: time, level, method, route (`/mcp`, `/healthz`, the
- * metadata path in stage 2, or `other`, never the raw path, which a confused client may fill with
- * a key), status, duration,
+ * metadata path in stage 2, the challenge path while it is served, or `other`, never the raw path,
+ * which a confused client may fill with a key), status, duration,
  * the JSON-RPC method names (known names only, others as `other`), the tool name (TOOL_ORDER names
  * only), and the first 12 hex characters of the key hash. Never a body, a header value, a key or a
  * query string. Error lines carry only the error name.
@@ -96,6 +102,9 @@ export const MCP_PATH = "/mcp";
 
 /** The health path polled by the release workflow (MCPR-12) and the container probe. */
 export const HEALTH_PATH = "/healthz";
+
+/** Where OpenAI's plugin portal reads its domain verification token. */
+export const OPENAI_APPS_CHALLENGE_PATH = "/.well-known/openai-apps-challenge";
 
 /** Hex characters of the key hash a log line carries. */
 const LOG_KEY_PREFIX_LENGTH = 12;
@@ -224,9 +233,11 @@ export type LogSink = (line: string) => void;
 /**
  * What the app reads from the serve configuration (config.ts `loadServeConfig`). `oauth` is the
  * stage 2 switch: present, the app serves the Protected Resource Metadata; absent, it does not.
+ * `openaiAppsChallenge`, present, is the token of the OpenAI domain challenge route.
  */
 export type ServeAppConfig = Pick<ServeConfig, "apiUrl" | "allowedHosts" | "resourceUrl" | "stateSecret"> & {
   readonly oauth?: ServeConfig["oauth"];
+  readonly openaiAppsChallenge?: ServeConfig["openaiAppsChallenge"];
 };
 
 /** Dependencies of {@link createServeApp}. */
@@ -423,7 +434,8 @@ const KNOWN_TOOLS: ReadonlySet<string> = new Set(TOOL_ORDER);
  * routes served it.
  *
  * @param path The request path.
- * @param served Further routes this app serves (the metadata path in stage 2); none by default.
+ * @param served Further routes this app serves (the metadata path in stage 2, the challenge path
+ *   while OPENAI_APPS_CHALLENGE is set); none by default.
  */
 export const routeOf = (path: string, served: readonly string[] = []): string => {
   const trimmed = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
@@ -575,7 +587,11 @@ export const createServeApp = (deps: ServeAppDeps): Express => {
   const metadata = config.oauth === undefined ? undefined : protectedResourceMetadataOf(config);
   const metadataPath =
     metadata === undefined ? undefined : new URL(protectedResourceMetadataUrlOf(config.resourceUrl)).pathname;
-  const servedRoutes: readonly string[] = metadataPath === undefined ? [] : [metadataPath];
+  const challenge = config.openaiAppsChallenge;
+  const servedRoutes: readonly string[] = [
+    ...(metadataPath === undefined ? [] : [metadataPath]),
+    ...(challenge === undefined ? [] : [OPENAI_APPS_CHALLENGE_PATH]),
+  ];
 
   const log = (level: LogLevel, msg: string, fields: Record<string, LogValue | undefined> = {}): void => {
     const record: Record<string, LogValue> = { time: new Date(now()).toISOString(), level, msg };
@@ -639,6 +655,14 @@ export const createServeApp = (deps: ServeAppDeps): Express => {
     res.setHeader("Cache-Control", "no-store");
     res.status(200).json({ status: "ok", version });
   });
+
+  if (challenge !== undefined) {
+    root.get(OPENAI_APPS_CHALLENGE_PATH, (_req: Request, res: Response) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.status(200).send(challenge);
+    });
+  }
 
   if (metadata !== undefined && metadataPath !== undefined) {
     root.all(metadataPath, (req: Request, res: Response) => {

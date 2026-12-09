@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "app.zapclaw/whatsapp",
-  "title": "ZapClaw WhatsApp",
+  "title": "ZapClaw",
   "description": "WhatsApp for your business's AI agents on Meta's official Cloud API, with Coexistence.",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "websiteUrl": "https://zapclaw.app/whatsapp-mcp-server.html",
   "icons": [
     {
@@ -29,7 +29,7 @@
     {
       "registryType": "npm",
       "identifier": "@zapclaw/whatsapp-mcp",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "transport": {
         "type": "stdio"
       },
@@ -45,8 +45,8 @@
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/zapclaw/whatsapp-mcp/releases/download/v2.0.0/zapclaw-whatsapp.mcpb",
-      "version": "2.0.0",
+      "identifier": "https://github.com/zapclaw/whatsapp-mcp/releases/download/v2.0.1/zapclaw-whatsapp.mcpb",
+      "version": "2.0.1",
       "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "transport": {
         "type": "stdio"

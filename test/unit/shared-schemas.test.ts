@@ -239,20 +239,29 @@ describe("ok", () => {
 
 describe("annotations", () => {
   it("match the table of M5.1", () => {
-    expect(readOnlyAnnotations(false)).toEqual({ readOnlyHint: true, openWorldHint: false });
-    expect(readOnlyAnnotations(true)).toEqual({ readOnlyHint: true, openWorldHint: true });
+    expect(readOnlyAnnotations(false)).toEqual({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
+    expect(readOnlyAnnotations(true)).toEqual({ readOnlyHint: true, destructiveHint: false, openWorldHint: true });
     expect(sendAnnotations()).toEqual({
       readOnlyHint: false,
       destructiveHint: true,
       idempotentHint: false,
       openWorldHint: true,
     });
+    // A read receipt cannot be taken back and the contact sees it.
     expect(markReadAnnotations()).toEqual({
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: true,
       openWorldHint: true,
     });
+  });
+
+  it("state readOnlyHint, destructiveHint and openWorldHint in every set, as OpenAI's directory requires", () => {
+    for (const set of [readOnlyAnnotations(false), readOnlyAnnotations(true), sendAnnotations(), markReadAnnotations()]) {
+      for (const hint of ["readOnlyHint", "destructiveHint", "openWorldHint"] as const) {
+        expect(typeof set[hint], hint).toBe("boolean");
+      }
+    }
   });
 
   it("are frozen, so a tool cannot change a shared set by accident", () => {

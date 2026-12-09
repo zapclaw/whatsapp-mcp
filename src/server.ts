@@ -54,7 +54,7 @@ import {
   type McpServerFactory,
   type ServerContext,
 } from "@modelcontextprotocol/server";
-import type { ApiClient, ApiFailure, RequestContext } from "./api/client.js";
+import type { ApiClient, ApiFailure, Credential, RequestContext } from "./api/client.js";
 import { fetchKeyInfo, type KeyInfo, type KeyInfoFailure, type KeyInfoResult } from "./api/keyInfo.js";
 import type { Scope } from "./api/operations.js";
 import {
@@ -84,8 +84,12 @@ import {
 /** `serverInfo.name`: the name of the binary and of the User-Agent. */
 export const SERVER_NAME = "zapclaw-whatsapp-mcp";
 
-/** `serverInfo.title`. */
-export const SERVER_TITLE = "ZapClaw WhatsApp";
+/**
+ * `serverInfo.title`, the name clients and directories show. The company's name alone: WhatsApp's
+ * brand rules keep WhatsApp out of another company's product name, so it appears only where the
+ * server is described. The technical names (SERVER_NAME, the package, the registry name) keep it.
+ */
+export const SERVER_TITLE = "ZapClaw";
 
 /** `ttlMs` of every list result: five minutes (plan M3 server conventions). */
 export const LIST_TTL_MS = 5 * 60 * 1000;
@@ -239,7 +243,9 @@ const asResult = (error: MappedError): CallToolResult => ({
 const keySetup = (reason: string | undefined): CallToolResult =>
   asResult(reason === undefined ? keySetupError() : toolError("KEY_SETUP", { message: reason }));
 
-const scopeMissing = (scope: Scope): CallToolResult => asResult(toolError("SCOPE_MISSING", { values: { scope } }));
+/** SCOPE_MISSING for a scope, in the words of the connection's kind of credential (errors.ts). */
+const scopeMissing = (scope: Scope, credential: Credential["kind"] | undefined): CallToolResult =>
+  asResult(toolError("SCOPE_MISSING", { values: { scope }, credential }));
 
 /** A probe failure as the ApiFailure errors.ts maps: by status and code, or UNREACHABLE. */
 const probeFailureAsApiFailure = (failure: KeyInfoFailure): ApiFailure =>
@@ -259,10 +265,10 @@ const probeFailureAsApiFailure = (failure: KeyInfoFailure): ApiFailure =>
  * cannot tell its mode, so every tool answers SCOPE_MISSING for account:read instead of running
  * on a guessed mode.
  */
-const probeFailureResult = (failure: KeyInfoFailure): CallToolResult => {
+const probeFailureResult = (failure: KeyInfoFailure, credential: Credential["kind"] | undefined): CallToolResult => {
   if (failure.kind === "credential_invalid") return keySetup(credentialInvalidReason(failure));
   if (failure.kind === "not_agent_key") return keySetup(KEY_SETUP_REASONS.notAgentKey);
-  if (failure.kind === "scope_missing") return scopeMissing("account:read");
+  if (failure.kind === "scope_missing") return scopeMissing("account:read", credential);
   return asResult(mapApiFailure(probeFailureAsApiFailure(failure)));
 };
 
@@ -415,13 +421,13 @@ const buildServer = (options: PreparedOptions, era: ProtocolEra | undefined): Mc
         } else {
           const checked = await (deferredCheck as NonNullable<typeof deferredCheck>)(client);
           if ("ok" in checked) {
-            if (!checked.ok) return probeFailureResult(checked.failure);
+            if (!checked.ok) return probeFailureResult(checked.failure, client.credential);
             access = accessFromKeyInfo(checked.info);
           } else {
             access = checked;
           }
         }
-        if (!isToolAllowed(tool, access.scopes)) return scopeMissing(tool.scope);
+        if (!isToolAllowed(tool, access.scopes)) return scopeMissing(tool.scope, client.credential);
         const legacyCapabilities: ClientCapabilities | undefined =
           callEra === "legacy" ? server.server.getClientCapabilities() : undefined;
         const ctx: ServerToolContext = {

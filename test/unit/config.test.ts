@@ -531,6 +531,40 @@ describe("serve config", () => {
       expect(error.message).not.toContain("evil");
     }
   });
+
+  it("serves no OpenAI domain challenge without OPENAI_APPS_CHALLENGE, blank counting as unset", () => {
+    expect(loadServeConfig(prod).openaiAppsChallenge).toBeUndefined();
+    expect(loadServeConfig({ ...prod, OPENAI_APPS_CHALLENGE: "" }).openaiAppsChallenge).toBeUndefined();
+    expect(loadServeConfig({ ...prod, OPENAI_APPS_CHALLENGE: "  \n" }).openaiAppsChallenge).toBeUndefined();
+  });
+
+  it("takes OPENAI_APPS_CHALLENGE as one token of 8 to 512 visible ASCII characters", () => {
+    const withToken = (token: string) => loadServeConfig({ ...prod, OPENAI_APPS_CHALLENGE: token }).openaiAppsChallenge;
+    for (const accepted of ["a1B2c3D4", "x".repeat(512), "oai_9f8e7d6c-5b4a.3210~ZZ", "AbC+dEf/GhI=jKl:mNo", "tok!*#$%&'()"]) {
+      expect(withToken(accepted), accepted).toBe(accepted);
+    }
+    // A paste with surrounding whitespace or a line break at the end still serves the bare token.
+    expect(withToken("  challenge-token-0001\r\n")).toBe("challenge-token-0001");
+  });
+
+  it("refuses an OPENAI_APPS_CHALLENGE of another shape at startup, without echoing it", () => {
+    const refused = [
+      "short",
+      "x".repeat(513),
+      "two tokens",
+      "line\nbreak-token",
+      "tab\ttoken-value",
+      "“token-value”",
+      "token-valueç",
+      "token\u0000value",
+    ];
+    for (const value of refused) {
+      const error = thrown(() => loadServeConfig({ ...prod, OPENAI_APPS_CHALLENGE: value }));
+      expect(error.code, JSON.stringify(value)).toBe("CHALLENGE_INVALID");
+      expect(error.variable).toBe("OPENAI_APPS_CHALLENGE");
+      expect(error.message).not.toContain(value.trim());
+    }
+  });
 });
 
 describe("parseBaseUrl", () => {

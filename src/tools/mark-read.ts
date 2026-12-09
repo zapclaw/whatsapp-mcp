@@ -4,8 +4,9 @@
  *
  * It is a write that is safe to repeat: a read receipt for a message already read changes
  * nothing, so the tool is annotated idempotent and sends no Idempotency-Key. It is visible to the
- * contact, never billed, and counts toward a fixed 600 per hour per credential instead of the send
- * caps (plan M5.3). It carries no confirmation hint in assistant mode.
+ * contact and cannot be taken back, so it is annotated destructive too. It is never billed, and it
+ * counts toward a fixed 600 per hour per credential instead of the send caps (plan M5.3). It
+ * carries no confirmation hint in assistant mode.
  *
  * The REST routes take the sending number as `from`, the number that received the message. When
  * the model leaves it out, `resolveFrom` of send-text.ts looks it up the same way the send tools do.

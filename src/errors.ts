@@ -19,13 +19,22 @@
  * Meta's numeric code when the body carries one, and then falls back by status class: 5xx is
  * UNREACHABLE (retryable), 4xx is INVALID_ARGUMENT.
  *
+ * WHOSE MESSAGE. The message is the error text of the REST body when it has one, and the row's
+ * own message otherwise. A row marked `ownMessage` keeps its own over the REST text: the billing
+ * refusals of the REST API invite an upgrade or a top up, and no text of this package does.
+ *
+ * WHICH CREDENTIAL. A failure of the API client names the kind of credential its request carried.
+ * For an OAuth connection (the internal token of a grant) a row may give its own texts, because
+ * the fix is not the one of an AI agent key: a grant widens only by authorizing the app again, and
+ * connections are managed in Connected apps.
+ *
  * The table below is the package's own copy of `contracts/mcp-rest/errors.json` (the package
  * never imports the monorepo). A contract test keeps both in step.
  *
  * Nothing here reads a header, URL or credential into its output: only the error text of the
  * body (cleaned and cut short) and fixed strings leave this module.
  */
-import type { ApiFailure } from "./api/client.js";
+import type { ApiFailure, Credential } from "./api/client.js";
 
 /** Where an error shows up: a tool result, the credential check, or package startup. */
 export type ErrorSurface = "tool_error" | "credential" | "package";
@@ -81,7 +90,20 @@ interface ErrorRow {
   readonly nextStep: string;
   /** Used when a `{placeholder}` of `nextStep` has no value. */
   readonly fallbackNextStep?: string;
+  /** True when this message, not the error text of the REST body, is the one shown (see WHOSE MESSAGE). */
+  readonly ownMessage?: boolean;
+  /** The texts for an OAuth connection, when its fix differs from an agent key's (see WHICH CREDENTIAL). */
+  readonly oauth?: OAuthTexts;
   readonly rest: readonly RestPair[];
+}
+
+/** What an OAuth connection reads instead of a row's texts. */
+interface OAuthTexts {
+  /** The message when the REST body gives none; the row's own message when absent. */
+  readonly message?: string;
+  readonly nextStep: string;
+  /** Used when a `{placeholder}` of `nextStep` has no value; never the agent key's fallback. */
+  readonly fallbackNextStep?: string;
 }
 
 const HOURS_24_SECONDS = 24 * 60 * 60;
@@ -105,6 +127,11 @@ const ROWS: readonly ErrorRow[] = [
     retryAt: null,
     nextStep:
       "This AI agent key is missing, revoked or expired; create a new one or extend it at https://app.zapclaw.app/api-keys.",
+    oauth: {
+      message: "This OAuth connection was revoked or has expired.",
+      nextStep:
+        "Sign in to ZapClaw again from the MCP client. Connected apps are managed at https://app.zapclaw.app/settings/connected-apps.",
+    },
     rest: [
       { status: 401, code: null },
       { status: 401, code: "KEY_EXPIRED" },
@@ -119,6 +146,13 @@ const ROWS: readonly ErrorRow[] = [
     retryAt: null,
     nextStep: "This connection lacks the scope {scope}; the account owner can add it to the key.",
     fallbackNextStep: "This connection lacks a scope this tool needs; the account owner can add it to the key.",
+    // Connected apps only narrows a grant; the app widens it by authorizing again.
+    oauth: {
+      nextStep:
+        "This connection lacks the scope {scope}; sign in to ZapClaw again from the MCP client and allow that permission. Connected apps at https://app.zapclaw.app/settings/connected-apps shows what each connection may do.",
+      fallbackNextStep:
+        "This connection lacks a scope this tool needs; sign in to ZapClaw again from the MCP client and allow that permission. Connected apps at https://app.zapclaw.app/settings/connected-apps shows what each connection may do.",
+    },
     rest: [{ status: 403, code: "KEY_SCOPE" }],
   },
   {
@@ -130,6 +164,16 @@ const ROWS: readonly ErrorRow[] = [
     nextStep:
       "This client is archived; the account owner can restore it at https://app.zapclaw.app, and the key works again at once.",
     rest: [{ status: 403, code: "CLIENT_ARCHIVED" }],
+  },
+  {
+    code: "CLIENT_SUSPENDED",
+    surface: "tool_error",
+    message: "This client is suspended: the plan has no room for it.",
+    retryable: false,
+    retryAt: null,
+    nextStep:
+      "This client is suspended because the organization is over its plan's client limit; the account owner can see why in the ZapClaw dashboard.",
+    rest: [{ status: 403, code: "CLIENT_SUSPENDED" }],
   },
   {
     code: "WINDOW_CLOSED",
@@ -332,11 +376,10 @@ const ROWS: readonly ErrorRow[] = [
     message: "The plan's allowance is used up.",
     retryable: false,
     retryAt: null,
-    nextStep: "The plan's allowance is used up; the account owner can upgrade.",
-    rest: [
-      { status: 402, code: "message_quota_exceeded" },
-      { status: 403, code: "CLIENT_SUSPENDED" },
-    ],
+    nextStep:
+      "The plan's message allowance for this period is used up. The account owner can see the options in the ZapClaw dashboard.",
+    ownMessage: true,
+    rest: [{ status: 402, code: "message_quota_exceeded" }],
   },
   {
     code: "CREDIT_DEPLETED",
@@ -344,7 +387,8 @@ const ROWS: readonly ErrorRow[] = [
     message: "The credit balance is used up.",
     retryable: false,
     retryAt: null,
-    nextStep: "The plan's allowance is used up; the account owner can upgrade.",
+    nextStep: "The prepaid credit is used up. The account owner can see the balance in the ZapClaw dashboard.",
+    ownMessage: true,
     rest: [{ status: 402, code: "credit_balance_depleted" }],
   },
   {
@@ -563,6 +607,7 @@ const build = (
   headerSeconds: number | null,
   ctx: MapContext,
   messageFromBody: boolean,
+  credential: Credential["kind"] | undefined,
 ): MappedError => {
   const now = (ctx.now ?? (() => new Date()))();
   const retryAfter = retryAfterFor(row, fields, headerSeconds, now);
@@ -572,9 +617,12 @@ const build = (
     retryAfter: retryAfter === null ? null : String(retryAfter),
     [row.retryAt ?? "retryAfter"]: retryAfter === null ? null : String(retryAfter),
   };
-  const filled = fillNextStep(row.nextStep, values, fields, ctx.args ?? {});
-  const nextStep = filled ?? row.fallbackNextStep ?? row.nextStep.replace(PLACEHOLDER, "");
-  const message = (messageFromBody ? bodyMessage(fields) : null) ?? row.message;
+  const oauth = credential === "internalToken" ? row.oauth : undefined;
+  const template = oauth?.nextStep ?? row.nextStep;
+  const fallback = oauth === undefined ? row.fallbackNextStep : oauth.fallbackNextStep;
+  const filled = fillNextStep(template, values, fields, ctx.args ?? {});
+  const nextStep = filled ?? fallback ?? template.replace(PLACEHOLDER, "");
+  const message = (messageFromBody ? bodyMessage(fields) : null) ?? oauth?.message ?? row.message;
   const error: ToolErrorFields = {
     code: row.code,
     message,
@@ -589,32 +637,39 @@ const build = (
 /**
  * Maps a failed API call to a tool error. Network, timeout and unreadable answers are
  * UNREACHABLE; a non-2xx answer maps by (status, code), then by Meta code, then by status class.
- * Never throws and never returns an HTTP status.
+ * The texts follow the kind of credential the failure names (see WHICH CREDENTIAL). Never throws
+ * and never returns an HTTP status.
  */
 export const mapApiFailure = (failure: ApiFailure, ctx: MapContext = {}): MappedError => {
   if (failure.kind !== "http" || failure.status === undefined || failure.status < 400) {
-    return build(ROW_BY_CODE.get("UNREACHABLE") as ErrorRow, {}, null, ctx, false);
+    return build(ROW_BY_CODE.get("UNREACHABLE") as ErrorRow, {}, null, ctx, false, failure.credential);
   }
   const fields = bodyFields(failure.body);
   const code = typeof failure.code === "string" && failure.code !== "" ? failure.code : null;
   const row = rowForFailure(failure.status, code, fields);
-  return build(row, fields, failure.retryAfterSeconds, ctx, true);
+  return build(row, fields, failure.retryAfterSeconds, ctx, row.ownMessage !== true, failure.credential);
 };
 
 /**
  * A tool error built by the package itself (argument validation, startup): the row of `code`
- * with an optional message and placeholder values.
+ * with an optional message and placeholder values. `credential` is the kind of credential of the
+ * connection (the API client's `credential`); left out, the texts are an agent key's.
  */
 export const toolError = (
   code: string,
-  options: { readonly message?: string; readonly values?: Readonly<Record<string, unknown>>; readonly now?: () => Date } = {},
+  options: {
+    readonly message?: string;
+    readonly values?: Readonly<Record<string, unknown>>;
+    readonly now?: () => Date;
+    readonly credential?: Credential["kind"] | undefined;
+  } = {},
 ): MappedError => {
   const row = ROW_BY_CODE.get(code);
   if (row === undefined) throw new TypeError(`Unknown tool error code: ${code}`);
   const fields: Record<string, unknown> = { ...(options.values ?? {}) };
   if (options.message !== undefined) fields["message"] = options.message;
   const ctx: MapContext = options.now === undefined ? { args: options.values ?? {} } : { args: options.values ?? {}, now: options.now };
-  return build(row, fields, null, ctx, options.message !== undefined);
+  return build(row, fields, null, ctx, options.message !== undefined, options.credential);
 };
 
 /** The error every tool call answers when the package started without a usable key. */

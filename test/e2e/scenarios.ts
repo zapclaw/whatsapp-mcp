@@ -375,10 +375,9 @@ export const SCENARIOS: readonly Scenario[] = [
         expect(input["additionalProperties"], `${tool.name} accepts unknown fields`).toBe(false);
         expect(tool.outputSchema, `${tool.name} outputSchema`).toBeDefined();
         const annotations = record(tool.annotations);
-        expect(typeof annotations["readOnlyHint"], `${tool.name} readOnlyHint`).toBe("boolean");
-        // destructiveHint only matters to a tool that can change something.
-        if (annotations["readOnlyHint"] === false) {
-          expect(typeof annotations["destructiveHint"], `${tool.name} destructiveHint`).toBe("boolean");
+        // OpenAI's plugin directory wants all three on every tool, read only ones included.
+        for (const hint of ["readOnlyHint", "destructiveHint", "openWorldHint"]) {
+          expect(typeof annotations[hint], `${tool.name} ${hint}`).toBe("boolean");
         }
         expect(tool.description?.length ?? 0, `${tool.name} description`).toBeGreaterThan(40);
       }

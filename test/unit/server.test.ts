@@ -19,6 +19,7 @@ import {
   KEY_SETUP_REASONS,
   LIST_TTL_MS,
   SERVER_NAME,
+  SERVER_TITLE,
   accessFromKeyInfo,
   createServerFactory,
   createZapclawServer,
@@ -437,7 +438,22 @@ describe("deferred context: the startup probe failed, so every call validates th
     const error = errorOf((await client.callTool({ name: "whatsapp_send_template", arguments: {} })) as Record<string, unknown>);
     expect(error.code).toBe("SCOPE_MISSING");
     expect(error.nextStep).toContain("messages:send");
+    expect(error.nextStep).toContain("add it to the key");
     expect(calls).toHaveLength(0);
+  });
+
+  it("words SCOPE_MISSING for the kind of credential the API client carries", async () => {
+    const fake = fakeCredential([okAnswer(KEY_INFO("assistant", ["account:read"]))]);
+    const binding: CredentialBinding = {
+      ...fake.binding,
+      createClient: (context: RequestContext): ApiClient => ({ ...fake.binding.createClient(context), credential: "internalToken" }),
+    };
+    const client = await connectLegacy(createZapclawServer(options({ kind: "deferred", credential: binding }, makeTools([]))));
+    const error = errorOf((await client.callTool({ name: "whatsapp_send_template", arguments: {} })) as Record<string, unknown>);
+    expect(error.code).toBe("SCOPE_MISSING");
+    expect(error.nextStep).toContain("messages:send");
+    expect(error.nextStep).toContain("https://app.zapclaw.app/settings/connected-apps");
+    expect(error.nextStep).not.toContain("add it to the key");
   });
 
   it("answers KEY_SETUP with the reason for an expired key and for a revoked key", async () => {
@@ -545,12 +561,19 @@ describe("serverAuthFromProbe (plan M12.2 startup step 3)", () => {
   });
 });
 
+describe("server name and title", () => {
+  it("shows the company's name alone as the title, while the technical name keeps WhatsApp", () => {
+    expect(SERVER_TITLE).toBe("ZapClaw");
+    expect(SERVER_NAME).toBe("zapclaw-whatsapp-mcp");
+  });
+});
+
 describe("instructions, resource and prompts (MCPP-07)", () => {
   it("register on every context", async () => {
     for (const auth of [{ kind: "keyless" } as ServerAuth, { kind: "deferred", credential: fakeCredential().binding } as ServerAuth]) {
       const client = await connectLegacy(createZapclawServer(options(auth, makeTools([]))));
       expect(client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
-      expect(client.getServerVersion()).toMatchObject({ name: SERVER_NAME, version: "1.0.0" });
+      expect(client.getServerVersion()).toMatchObject({ name: SERVER_NAME, title: SERVER_TITLE, version: "1.0.0" });
       const { resources } = await client.listResources();
       expect(resources.map((r) => r.uri)).toEqual([MESSAGING_RULES_URI]);
       const { prompts } = await client.listPrompts();

@@ -5,6 +5,7 @@ exports[`the registered catalog > serves a stable snapshot of the whole list in 
   {
     "_meta": undefined,
     "annotations": {
+      "destructiveHint": false,
       "openWorldHint": false,
       "readOnlyHint": true,
     },
@@ -299,6 +300,7 @@ exports[`the registered catalog > serves a stable snapshot of the whole list in 
   {
     "_meta": undefined,
     "annotations": {
+      "destructiveHint": false,
       "openWorldHint": false,
       "readOnlyHint": true,
     },
@@ -436,6 +438,7 @@ exports[`the registered catalog > serves a stable snapshot of the whole list in 
   {
     "_meta": undefined,
     "annotations": {
+      "destructiveHint": false,
       "openWorldHint": false,
       "readOnlyHint": true,
     },
@@ -687,6 +690,7 @@ exports[`the registered catalog > serves a stable snapshot of the whole list in 
   {
     "_meta": undefined,
     "annotations": {
+      "destructiveHint": false,
       "openWorldHint": false,
       "readOnlyHint": true,
     },
@@ -950,6 +954,7 @@ exports[`the registered catalog > serves a stable snapshot of the whole list in 
   {
     "_meta": undefined,
     "annotations": {
+      "destructiveHint": false,
       "openWorldHint": true,
       "readOnlyHint": true,
     },
@@ -1177,6 +1182,7 @@ exports[`the registered catalog > serves a stable snapshot of the whole list in 
       "anthropic/maxResultSizeChars": 20000,
     },
     "annotations": {
+      "destructiveHint": false,
       "openWorldHint": true,
       "readOnlyHint": true,
     },
@@ -2471,7 +2477,7 @@ exports[`the registered catalog > serves a stable snapshot of the whole list in 
   {
     "_meta": undefined,
     "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": false,
@@ -2535,6 +2541,7 @@ exports[`the registered catalog > serves a stable snapshot of the whole list in 
   {
     "_meta": undefined,
     "annotations": {
+      "destructiveHint": false,
       "openWorldHint": false,
       "readOnlyHint": true,
     },

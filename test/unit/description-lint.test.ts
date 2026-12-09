@@ -88,10 +88,11 @@ describe("tool texts", () => {
 
       it("has every hint the plan M5.1 table sets, as booleans", () => {
         const a = tool.annotations;
+        // OpenAI's plugin directory refuses a tool that leaves any of these three to its default.
         expect(typeof a.readOnlyHint, "readOnlyHint").toBe("boolean");
+        expect(typeof a.destructiveHint, "destructiveHint").toBe("boolean");
         expect(typeof a.openWorldHint, "openWorldHint").toBe("boolean");
         if (a.readOnlyHint === false) {
-          expect(typeof a.destructiveHint, "destructiveHint").toBe("boolean");
           expect(typeof a.idempotentHint, "idempotentHint").toBe("boolean");
         }
       });
@@ -103,17 +104,17 @@ describe("tool texts", () => {
       TOOLS.map((t) => [t.name, [t.annotations.readOnlyHint, t.annotations.destructiveHint, t.annotations.idempotentHint, t.annotations.openWorldHint]]),
     );
     expect(hints).toEqual({
-      zapclaw_whoami: [true, undefined, undefined, false],
-      whatsapp_list_numbers: [true, undefined, undefined, false],
-      whatsapp_list_templates: [true, undefined, undefined, false],
-      whatsapp_check_contact: [true, undefined, undefined, false],
-      whatsapp_list_conversations: [true, undefined, undefined, true],
-      whatsapp_read_conversation: [true, undefined, undefined, true],
+      zapclaw_whoami: [true, false, undefined, false],
+      whatsapp_list_numbers: [true, false, undefined, false],
+      whatsapp_list_templates: [true, false, undefined, false],
+      whatsapp_check_contact: [true, false, undefined, false],
+      whatsapp_list_conversations: [true, false, undefined, true],
+      whatsapp_read_conversation: [true, false, undefined, true],
       whatsapp_send_text: [false, true, false, true],
       whatsapp_send_template: [false, true, false, true],
       whatsapp_send_media: [false, true, false, true],
-      whatsapp_mark_read: [false, false, true, true],
-      whatsapp_get_send_status: [true, undefined, undefined, false],
+      whatsapp_mark_read: [false, true, true, true],
+      whatsapp_get_send_status: [true, false, undefined, false],
     });
   });
 

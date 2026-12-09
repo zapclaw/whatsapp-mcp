@@ -48,8 +48,10 @@ describe("tool error shape", () => {
 
   it("never carries a dash character", () => {
     for (const code of MAPPED_ERROR_CODES) {
-      const text = toolError(code).result.content[0].text;
-      expect(text).not.toMatch(new RegExp(String.fromCharCode(91, 0x2013, 0x2014, 93)));
+      for (const credential of ["agentKey", "internalToken"] as const) {
+        const text = toolError(code, { credential }).result.content[0].text;
+        expect(text).not.toMatch(new RegExp(String.fromCharCode(91, 0x2013, 0x2014, 93)));
+      }
     }
   });
 });
@@ -59,6 +61,7 @@ describe("every code of the M9 table", () => {
     ["KEY_SETUP", failure(403, "AGENT_CREDENTIAL_REQUIRED"), "KEY_SETUP", false],
     ["SCOPE_MISSING", failure(403, "KEY_SCOPE"), "SCOPE_MISSING", false],
     ["CLIENT_ARCHIVED", failure(403, "CLIENT_ARCHIVED"), "CLIENT_ARCHIVED", false],
+    ["CLIENT_SUSPENDED", failure(403, "CLIENT_SUSPENDED"), "CLIENT_SUSPENDED", false],
     ["WINDOW_CLOSED", failure(422, "WINDOW_CLOSED"), "WINDOW_CLOSED", false],
     ["TEMPLATE_NOT_APPROVED", failure(400, "TEMPLATE_NOT_APPROVED"), "TEMPLATE_NOT_APPROVED", false],
     ["TEMPLATE_NOT_FOUND", failure(400, "TEMPLATE_NOT_FOUND"), "TEMPLATE_NOT_FOUND", false],
@@ -284,6 +287,119 @@ describe("fallbacks by status class", () => {
       const input: ApiFailure = { ok: false, kind: "http", status: 400, code: null, body, retryAfterSeconds: null, message: "x" };
       expect(mapApiFailure(input).code).toBe("INVALID_ARGUMENT");
     }
+  });
+});
+
+describe("billing and client limit texts", () => {
+  /** Every text of every row, for both kinds of credential. */
+  const allTexts = (): string[] =>
+    MAPPED_ERROR_CODES.flatMap((code) =>
+      (["agentKey", "internalToken"] as const).flatMap((credential) => {
+        const { message, nextStep } = toolError(code, { credential }).body.error;
+        return [message, nextStep];
+      }),
+    );
+
+  it("no text of the table offers an upgrade", () => {
+    for (const text of allTexts()) expect(text).not.toMatch(/upgrade/i);
+  });
+
+  it("QUOTA_EXCEEDED points to the dashboard and keeps its own message over the REST text", () => {
+    const error = mapApiFailure(
+      failure(402, "message_quota_exceeded", {
+        error: "You have used all the messages included in your plan. Upgrade to keep sending.",
+        used: 1000,
+        included: 1000,
+      }),
+    ).body.error;
+    expect(error.code).toBe("QUOTA_EXCEEDED");
+    expect(error.message).toBe("The plan's allowance is used up.");
+    expect(error.nextStep).toBe(
+      "The plan's message allowance for this period is used up. The account owner can see the options in the ZapClaw dashboard.",
+    );
+  });
+
+  it("CREDIT_DEPLETED has its own next step and keeps its own message over the REST text", () => {
+    const error = mapApiFailure(
+      failure(402, "credit_balance_depleted", { error: "Your prepaid balance is used up. Add credit to keep sending." }),
+    ).body.error;
+    expect(error.code).toBe("CREDIT_DEPLETED");
+    expect(error.message).toBe("The credit balance is used up.");
+    expect(error.nextStep).toBe("The prepaid credit is used up. The account owner can see the balance in the ZapClaw dashboard.");
+    expect(error.nextStep).not.toBe(toolError("QUOTA_EXCEEDED").body.error.nextStep);
+  });
+
+  it("403 CLIENT_SUSPENDED, a client over the plan's client limit, is its own code and not QUOTA_EXCEEDED", () => {
+    expect(isMappedPair(403, "CLIENT_SUSPENDED")).toBe(true);
+    const mapped = mapApiFailure(failure(403, "CLIENT_SUSPENDED", { error: "This client is suspended: the plan has no room for it" }));
+    expect(mapped.code).toBe("CLIENT_SUSPENDED");
+    expect(mapped.surface).toBe("tool_error");
+    expect(mapped.body.error).toEqual({
+      code: "CLIENT_SUSPENDED",
+      message: "This client is suspended: the plan has no room for it",
+      retryable: false,
+      nextStep:
+        "This client is suspended because the organization is over its plan's client limit; the account owner can see why in the ZapClaw dashboard.",
+    });
+    expect(toolError("CLIENT_SUSPENDED").body.error.message).toBe("This client is suspended: the plan has no room for it.");
+  });
+});
+
+describe("texts of an OAuth connection", () => {
+  const CONNECTED_APPS = "https://app.zapclaw.app/settings/connected-apps";
+  const viaOAuth = (input: ApiFailure): ApiFailure => ({ ...input, credential: "internalToken" });
+
+  it("SCOPE_MISSING tells an OAuth connection to sign in again and points to Connected apps", () => {
+    const error = mapApiFailure(viaOAuth(failure(403, "KEY_SCOPE", { scope: "conversations:read" }))).body.error;
+    expect(error.code).toBe("SCOPE_MISSING");
+    expect(error.nextStep).toBe(
+      `This connection lacks the scope conversations:read; sign in to ZapClaw again from the MCP client and allow that permission. Connected apps at ${CONNECTED_APPS} shows what each connection may do.`,
+    );
+    expect(error.nextStep).not.toMatch(/\bkey\b/);
+  });
+
+  it("SCOPE_MISSING without a scope falls back to the OAuth text, never the key's", () => {
+    const error = mapApiFailure(viaOAuth(failure(403, "KEY_SCOPE"))).body.error;
+    expect(error.nextStep).toBe(
+      `This connection lacks a scope this tool needs; sign in to ZapClaw again from the MCP client and allow that permission. Connected apps at ${CONNECTED_APPS} shows what each connection may do.`,
+    );
+  });
+
+  it("SCOPE_MISSING keeps the key's text for an agent key and for a failure that names no credential", () => {
+    const agentKey = { ...failure(403, "KEY_SCOPE", { scope: "messages:send" }), credential: "agentKey" as const };
+    for (const input of [agentKey, failure(403, "KEY_SCOPE", { scope: "messages:send" })]) {
+      expect(mapApiFailure(input).body.error.nextStep).toBe(
+        "This connection lacks the scope messages:send; the account owner can add it to the key.",
+      );
+    }
+  });
+
+  it("toolError takes the kind of credential of the connection", () => {
+    expect(toolError("SCOPE_MISSING", { values: { scope: "account:read" }, credential: "internalToken" }).body.error.nextStep).toContain(
+      CONNECTED_APPS,
+    );
+    expect(toolError("SCOPE_MISSING", { values: { scope: "account:read" } }).body.error.nextStep).toBe(
+      "This connection lacks the scope account:read; the account owner can add it to the key.",
+    );
+  });
+
+  it("CREDENTIAL_INVALID tells an OAuth connection to sign in again, not to make a key", () => {
+    const mapped = mapApiFailure(viaOAuth(failure(401, null, { error: "Invalid or expired access token" })));
+    expect(mapped.code).toBe("CREDENTIAL_INVALID");
+    expect(mapped.body.error.message).toBe("Invalid or expired access token");
+    expect(mapped.body.error.nextStep).toBe(
+      `Sign in to ZapClaw again from the MCP client. Connected apps are managed at ${CONNECTED_APPS}.`,
+    );
+    const built = toolError("CREDENTIAL_INVALID", { credential: "internalToken" }).body.error;
+    expect(built.message).toBe("This OAuth connection was revoked or has expired.");
+    expect(built.nextStep).not.toMatch(/api-keys/);
+    expect(toolError("CREDENTIAL_INVALID").body.error.nextStep).toContain("https://app.zapclaw.app/api-keys");
+  });
+
+  it("a row without OAuth texts reads the same for both kinds of credential", () => {
+    const key = mapApiFailure(failure(422, "WINDOW_CLOSED")).body;
+    const oauth = mapApiFailure(viaOAuth(failure(422, "WINDOW_CLOSED"))).body;
+    expect(oauth).toEqual(key);
   });
 });
 

@@ -20,7 +20,9 @@
  * THE CREDENTIAL. An agent key travels as `X-API-Key`. An internal token
  * (stage 2, `zc_int_`) travels as `Authorization: Bearer`. Either way the value
  * is held in a closure: the returned object has no field, method or
- * serialization that gives it back, and no failure carries it.
+ * serialization that gives it back, and no failure carries it. The client and
+ * each of its failures name only the kind (`agentKey` or `internalToken`), so a
+ * refusal can tell an OAuth connection where its fix is.
  *
  * RUNTIME RULES. 15 seconds per attempt, body read included; a limit set by the
  * caller is a whole number of milliseconds from 1 to 2147483647. One retry of an
@@ -126,6 +128,12 @@ export interface ApiFailure {
   readonly retryAfterSeconds: number | null;
   /** A short fixed description. Never carries a header, a URL or a credential. */
   readonly message: string;
+  /**
+   * The kind of credential the request carried, never the credential itself: errors.ts words the
+   * fix of a refused credential or scope after it. Every failure of {@link createApiClient} sets
+   * it; a failure built anywhere else may leave it out, which reads as an agent key.
+   */
+  readonly credential?: Credential["kind"];
 }
 
 export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
@@ -133,6 +141,8 @@ export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
 export interface ApiClient {
   readonly baseUrl: string;
   readonly transport: Transport["kind"];
+  /** The kind of credential the client carries, never the credential itself. */
+  readonly credential: Credential["kind"];
   request<T = unknown>(request: ApiRequest): Promise<ApiResult<T>>;
 }
 
@@ -276,6 +286,13 @@ const failure = (
 export const createApiClient = (options: ApiClientOptions): ApiClient => {
   const origin = assertBaseUrl(options.baseUrl);
   const [credentialName, credentialValue] = credentialHeader(options.credential);
+  const credentialKind = options.credential.kind;
+  /** A failure of this client: it names the kind of credential the request carried. */
+  const failed = (
+    kind: ApiFailureKind,
+    message: string,
+    extra: Partial<Omit<ApiFailure, "ok" | "kind" | "message" | "credential">> = {},
+  ): ApiFailure => failure(kind, message, { ...extra, credential: credentialKind });
   const transport = options.transport;
   if (transport.kind === "stdio" && !RUN_ID_PATTERN.test(transport.runId)) {
     throw new TypeError("The run id must be 32 lowercase hex characters.");
@@ -329,7 +346,7 @@ export const createApiClient = (options: ApiClientOptions): ApiClient => {
     const callerAborted = (): boolean => request.signal?.aborted === true;
     if (callerAborted()) {
       clearTimeout(timer);
-      return failure("aborted", "The call was cancelled.");
+      return failed("aborted", "The call was cancelled.");
     }
     request.signal?.addEventListener("abort", onCallerAbort, { once: true });
     try {
@@ -343,7 +360,7 @@ export const createApiClient = (options: ApiClientOptions): ApiClient => {
       const response = await (options.fetch ?? globalThis.fetch)(url, init);
       const text = await readBounded(response);
       if (text === null) {
-        return failure("too_large", "The answer is larger than this client reads.", {
+        return failed("too_large", "The answer is larger than this client reads.", {
           status: response.status,
         });
       }
@@ -359,7 +376,7 @@ export const createApiClient = (options: ApiClientOptions): ApiClient => {
       }
       if (response.status >= 200 && response.status < 300) {
         if (parseFailed) {
-          return failure("invalid_body", "The answer is not valid JSON.", {
+          return failed("invalid_body", "The answer is not valid JSON.", {
             status: response.status,
             headers: response.headers,
           });
@@ -372,7 +389,7 @@ export const createApiClient = (options: ApiClientOptions): ApiClient => {
           body: parsed as T | undefined,
         };
       }
-      return failure("http", `The server answered ${response.status}.`, {
+      return failed("http", `The server answered ${response.status}.`, {
         status: response.status,
         code: parseFailed ? null : codeOf(parsed),
         ...(parseFailed || parsed === undefined ? {} : { body: parsed }),
@@ -380,10 +397,10 @@ export const createApiClient = (options: ApiClientOptions): ApiClient => {
         retryAfterSeconds,
       });
     } catch (error) {
-      if (timedOut) return failure("timeout", `No answer within ${timeoutMs} ms.`);
-      if (callerAborted()) return failure("aborted", "The call was cancelled.");
+      if (timedOut) return failed("timeout", `No answer within ${timeoutMs} ms.`);
+      if (callerAborted()) return failed("aborted", "The call was cancelled.");
       // Only the error class is kept: its message can name the URL or the peer.
-      return failure("network", "The API could not be reached.");
+      return failed("network", "The API could not be reached.");
     } finally {
       clearTimeout(timer);
       request.signal?.removeEventListener("abort", onCallerAbort);
@@ -404,9 +421,9 @@ export const createApiClient = (options: ApiClientOptions): ApiClient => {
       MAX_RETRY_PAUSE_MS,
     );
     await sleep(pause);
-    if (req.signal?.aborted === true) return failure("aborted", "The call was cancelled.");
+    if (req.signal?.aborted === true) return failed("aborted", "The call was cancelled.");
     return attempt<T>(url, headers, req);
   };
 
-  return Object.freeze({ baseUrl: origin, transport: transport.kind, request });
+  return Object.freeze({ baseUrl: origin, transport: transport.kind, credential: credentialKind, request });
 };

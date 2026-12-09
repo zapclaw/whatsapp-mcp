@@ -52,6 +52,7 @@ interface ToolRow {
 
 const readOnly = (openWorldHint: boolean): Readonly<Record<string, boolean>> => ({
   readOnlyHint: true,
+  destructiveHint: false,
   openWorldHint,
 });
 
@@ -64,7 +65,7 @@ const SEND: Readonly<Record<string, boolean>> = {
 
 const MARK_READ: Readonly<Record<string, boolean>> = {
   readOnlyHint: false,
-  destructiveHint: false,
+  destructiveHint: true,
   idempotentHint: true,
   openWorldHint: true,
 };

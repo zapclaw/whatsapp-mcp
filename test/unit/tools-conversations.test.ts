@@ -248,9 +248,9 @@ describe("descriptions, titles and annotations (plan M5.1, M5.3)", () => {
   });
 
   it("sets openWorldHint true only on the two conversation tools", () => {
-    expect(checkContactTool.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
-    expect(listConversationsTool.annotations).toEqual({ readOnlyHint: true, openWorldHint: true });
-    expect(readConversationTool.annotations).toEqual({ readOnlyHint: true, openWorldHint: true });
+    expect(checkContactTool.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, openWorldHint: false });
+    expect(listConversationsTool.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, openWorldHint: true });
+    expect(readConversationTool.annotations).toEqual({ readOnlyHint: true, destructiveHint: false, openWorldHint: true });
   });
 
   it("sets anthropic/maxResultSizeChars 20,000 on read_conversation only", () => {

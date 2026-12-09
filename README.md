@@ -1,4 +1,4 @@
-# ZapClaw WhatsApp MCP
+# ZapClaw MCP server
 
 WhatsApp MCP server on the official Cloud API, with Coexistence. It lets the AI agents of a business read and send WhatsApp messages through [ZapClaw](https://zapclaw.app), on the WhatsApp Business number the business already uses, with sends the owner can limit or hold for a person's approval.
 
@@ -36,7 +36,7 @@ The server also offers one resource with the messaging rules and two prompts (re
 
 ## Setup
 
-Every snippet below uses the major pin `@2`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@2.0.0`.
+Every snippet below uses the major pin `@2`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@2.0.1`.
 
 ### Claude Code (stdio)
 

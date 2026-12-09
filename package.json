@@ -1,6 +1,6 @@
 {
   "name": "@zapclaw/whatsapp-mcp",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "WhatsApp MCP server on the official Cloud API, with Coexistence",
   "mcpName": "app.zapclaw/whatsapp",
   "type": "module",

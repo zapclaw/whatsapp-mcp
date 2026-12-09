@@ -184,7 +184,9 @@ export const resolveFrom = async (
     ...(ctx.signal !== undefined ? { signal: ctx.signal } : {}),
   });
   if (!lookup.ok) {
-    if (lookup.failure.kind === "credential_invalid") return { result: { ...toolError("CREDENTIAL_INVALID").result } };
+    if (lookup.failure.kind === "credential_invalid") {
+      return { result: { ...toolError("CREDENTIAL_INVALID", { credential: ctx.client.credential }).result } };
+    }
     if (lookup.failure.transient) return { result: { ...toolError("UNREACHABLE").result } };
     return invalidArgument("from is required: list the numbers with whatsapp_list_numbers and pass one.");
   }

@@ -454,6 +454,26 @@ describe("results", () => {
     expect(JSON.stringify(client)).not.toContain(KEY_A);
     expect(Object.values(client).map(String).join(" ")).not.toContain(KEY_A);
   });
+
+  it("names the kind of credential on the client and on every failure, never the credential", async () => {
+    const agent = build({ fetch: scripted([json(403, { error: "no", code: "KEY_SCOPE" })]).fn });
+    expect(agent.credential).toBe("agentKey");
+    const refused = await agent.request({ method: "GET", path: "/api/v1/key" });
+    expect(refused).toMatchObject({ ok: false, kind: "http", credential: "agentKey" });
+
+    const failing = (async () => {
+      throw new Error(`connect failed with ${INTERNAL}`);
+    }) as unknown as typeof fetch;
+    const oauth = build({ fetch: failing, credential: { kind: "internalToken", token: INTERNAL } });
+    expect(oauth.credential).toBe("internalToken");
+    const offline = await oauth.request({ method: "GET", path: "/api/v1/key" });
+    expect(offline).toMatchObject({ ok: false, kind: "network", credential: "internalToken" });
+    expect(JSON.stringify(offline)).not.toContain(INTERNAL);
+    expect(JSON.stringify(oauth)).not.toContain(INTERNAL);
+
+    const ok = await build({ fetch: scripted([json(200, {})]).fn }).request({ method: "GET", path: "/api/v1/key" });
+    expect(ok).not.toHaveProperty("credential");
+  });
 });
 
 describe("two clients", () => {

@@ -158,12 +158,14 @@ export const READ_CONVERSATION_META: Readonly<Record<string, unknown>> = Object.
 /**
  * Annotations of plan M5.1. Annotations are hints that clients may ignore; the
  * control is the server. `openWorldHint` is true where the output carries text
- * from arbitrary outsiders or the call reaches a real person.
+ * from arbitrary outsiders or the call reaches a real person. Every set states
+ * `readOnlyHint`, `destructiveHint` and `openWorldHint` explicitly: OpenAI's
+ * plugin directory refuses a tool that leaves one of the three to its default.
  */
 
-/** Tools 1 to 6 and 11. Read only; destructive and idempotent are not meaningful. */
+/** Tools 1 to 6 and 11. Read only, so never destructive; idempotent is not meaningful. */
 export const readOnlyAnnotations = (openWorld: boolean): ToolAnnotations =>
-  Object.freeze({ readOnlyHint: true, openWorldHint: openWorld });
+  Object.freeze({ readOnlyHint: true, destructiveHint: false, openWorldHint: openWorld });
 
 /** Tools 7 to 9. A send cannot be recalled and is billed; the server deduplicates for 10 minutes only. */
 export const sendAnnotations = (): ToolAnnotations =>
@@ -174,11 +176,14 @@ export const sendAnnotations = (): ToolAnnotations =>
     openWorldHint: true,
   });
 
-/** Tool 10. A write that is safe to repeat and destroys nothing. */
+/**
+ * Tool 10. A write that is safe to repeat, and destructive all the same: a read
+ * receipt or a typing indicator cannot be taken back, and the contact sees it.
+ */
 export const markReadAnnotations = (): ToolAnnotations =>
   Object.freeze({
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     idempotentHint: true,
     openWorldHint: true,
   });

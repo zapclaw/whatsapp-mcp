@@ -50,6 +50,14 @@ export const STATE_SECRET_BYTES = 32;
  */
 export const INTROSPECT_SECRET_PATTERN = /^[A-Za-z0-9._~-]{32,256}$/;
 
+/**
+ * The shape of OPENAI_APPS_CHALLENGE, the domain verification token that OpenAI's plugin portal
+ * shows: one token of 8 to 512 visible ASCII characters. OpenAI publishes no format, so this
+ * refuses only what a paste can add (a space or line break inside, typographic quotes, a control
+ * character), and the challenge route never serves anything but a token.
+ */
+export const OPENAI_APPS_CHALLENGE_PATTERN = /^[\x21-\x7e]{8,512}$/;
+
 /** The only plain http hosts allowed for the API and public URLs (tests and local runs). */
 const LOCAL_HTTP_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1"]);
 
@@ -71,6 +79,7 @@ export type ConfigErrorCode =
   | "OAUTH_HALF_CONFIGURED"
   | "SECRET_INVALID"
   | "SECRET_REUSED"
+  | "CHALLENGE_INVALID"
   | "NODE_ENV_INVALID";
 
 /** Thrown when the environment cannot be turned into a safe configuration. */
@@ -208,6 +217,11 @@ export interface ServeConfig {
   /** Wrapped because a DSN carries a project key. */
   sentryDsn: Secret | undefined;
   oauth: OAuthConfig | undefined;
+  /**
+   * OPENAI_APPS_CHALLENGE: the token GET /.well-known/openai-apps-challenge answers (http/app.ts).
+   * Not a secret, but never logged. Undefined, the route is not served.
+   */
+  openaiAppsChallenge: string | undefined;
 }
 
 const SETUP_DETAILS: Readonly<Record<KeySetupReason, string>> = {
@@ -498,6 +512,24 @@ function parseOAuth(env: Env): OAuthConfig | undefined {
 }
 
 /**
+ * Reads OPENAI_APPS_CHALLENGE. Unset or blank serves no challenge route; surrounding whitespace is
+ * dropped as for every variable, and a value of another shape stops the start, so a bad paste is
+ * found at deploy time and not by OpenAI's check.
+ */
+function parseOpenAiAppsChallenge(env: Env): string | undefined {
+  const raw = clean(env["OPENAI_APPS_CHALLENGE"]);
+  if (raw === undefined) return undefined;
+  if (!OPENAI_APPS_CHALLENGE_PATTERN.test(raw)) {
+    throw new ConfigError(
+      "CHALLENGE_INVALID",
+      "OPENAI_APPS_CHALLENGE",
+      "OPENAI_APPS_CHALLENGE must be one token of 8 to 512 visible ASCII characters, with no space inside.",
+    );
+  }
+  return raw;
+}
+
+/**
  * Loads the serve (remote endpoint) configuration.
  *
  * Refuses to load when ZAPCLAW_API_KEY or ZAPCLAW_API_KEY_FILE is set, because the service must
@@ -508,6 +540,7 @@ function parseOAuth(env: Env): OAuthConfig | undefined {
  * becomes a random per process one, and a missing public URL becomes http://localhost on the
  * chosen port. ZAPCLAW_INTERNAL_API_URL and MCP_INTROSPECT_SECRET, both or neither, switch on
  * stage 2 (OAuth, plan M13.2) in `oauth`; neither leaves `oauth` undefined and serve at stage 1.
+ * OPENAI_APPS_CHALLENGE, optional, is the token of OpenAI's domain challenge route.
  *
  * @param env Environment to read, process.env by default.
  * @returns The configuration.
@@ -564,5 +597,6 @@ export function loadServeConfig(env: Env = process.env): ServeConfig {
     stateSecret,
     sentryDsn: dsn === undefined ? undefined : new Secret(dsn),
     oauth: parseOAuth(env),
+    openaiAppsChallenge: parseOpenAiAppsChallenge(env),
   };
 }

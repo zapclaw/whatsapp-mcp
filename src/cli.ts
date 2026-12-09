@@ -42,6 +42,12 @@
  * without ZAPCLAW_MCP_DEBUG, because every OAuth request fails with 503 until it is fixed. Without
  * the two variables serve is exactly stage 1.
  *
+ * SERVE, OPENAI DOMAIN CHALLENGE. OPENAI_APPS_CHALLENGE, optional, holds the domain verification
+ * token of OpenAI's plugin portal; with it the app answers GET /.well-known/openai-apps-challenge
+ * with that token as plain text, and without it that path is a 404. A value that is not one token
+ * of 8 to 512 visible ASCII characters stops the start. A new token needs only the variable and a
+ * restart of the service, no release.
+ *
  * SECRECY.
  * - stdout carries only JSON-RPC over stdio. Every log line goes to stderr, carries metadata only
  *   (never a message, a body, a header value or a key), and console.log, info and debug are routed
