@@ -150,6 +150,18 @@ The package sends no telemetry of its own.
 
 Template creation, editing and deletion; media download; profile, block list, QR codes and automation; interactive messages and reactions; organization-level agency tools; bulk or campaign sending of any kind.
 
+## Glama listing
+
+[![zapclaw/whatsapp-mcp MCP server](https://glama.ai/mcp/servers/zapclaw/whatsapp-mcp/badges/score.svg)](https://glama.ai/mcp/servers/zapclaw/whatsapp-mcp)
+
+Glama lists this server at https://glama.ai/mcp/servers/zapclaw/whatsapp-mcp, where you can browse the eleven tools with their input schemas and check its quality score before you install it.
+
+## Related repositories
+
+- [zapclaw/n8n-nodes-zapclaw](https://github.com/zapclaw/n8n-nodes-zapclaw): the n8n community node, to send WhatsApp messages and receive signed webhooks in your n8n workflows.
+- [zapclaw/whatsapp-ai-agent-kit](https://github.com/zapclaw/whatsapp-ai-agent-kit): a template for an AI agent that answers your business's customers, with a coding agent skill and Node and Python starters.
+- [zapclaw/whatsapp-official-stack](https://github.com/zapclaw/whatsapp-official-stack): Chatwoot, n8n and Typebot on the official Cloud API through ZapClaw, as a Docker Compose file and an Easypanel template.
+
 ## Documentation and support
 
 - Documentation: https://zapclaw.app/whatsapp-mcp-server.html

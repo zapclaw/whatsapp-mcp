@@ -1,0 +1,25 @@
+{
+  "name": "zapclaw-whatsapp",
+  "displayName": "ZapClaw WhatsApp",
+  "description": "WhatsApp for your business's AI agents on Meta's official Cloud API, with the number still in the WhatsApp Business app.",
+  "author": {
+    "name": "ZapClaw",
+    "email": "contato@zapclaw.app"
+  },
+  "homepage": "https://zapclaw.app/whatsapp-mcp-server.html?utm_source=cursor&utm_medium=referral&utm_campaign=cursor-plugin",
+  "repository": "https://github.com/zapclaw/whatsapp-mcp",
+  "license": "MIT",
+  "keywords": ["whatsapp", "whatsapp-cloud-api", "whatsapp-business", "ai-agents", "coexistence", "mcp"],
+  "logo": "assets/logo.png",
+  "variables": {
+    "type": "object",
+    "properties": {
+      "ZAPCLAW_API_KEY": {
+        "type": "string",
+        "title": "ZapClaw AI agent key",
+        "description": "AI agent key from https://app.zapclaw.app/api-keys. It starts with zc_agent_."
+      }
+    },
+    "required": ["ZAPCLAW_API_KEY"]
+  }
+}

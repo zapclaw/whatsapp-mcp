@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "zapclaw": {
+      "url": "https://mcp.zapclaw.app/mcp",
+      "headers": {
+        "X-API-Key": "${ZAPCLAW_API_KEY}"
+      }
+    }
+  }
+}
