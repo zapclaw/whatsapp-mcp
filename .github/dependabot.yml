@@ -5,11 +5,31 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # One pull request a week for all npm updates instead of one per package.
+    groups:
+      npm:
+        patterns:
+          - "*"
+    # A new TypeScript major changes the compiler for the whole package; it is taken by hand.
+    # @types/node follows the Node major of CI and the release workflows (22): a newer major would let
+    # the code compile against APIs that Node 22 lacks, so it moves by hand together with that Node.
+    ignore:
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # One pull request a week for all action updates instead of one per action.
+    groups:
+      actions:
+        patterns:
+          - "*"
   - package-ecosystem: docker
     directory: /
     schedule:

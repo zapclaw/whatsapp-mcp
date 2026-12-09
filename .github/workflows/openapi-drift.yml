@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 15
     env:
       OPENAPI_URL: https://zapclaw.app/openapi.yaml
-      TARGET_VERSION: "1.12.0"
+      TARGET_VERSION: "1.13.0"
       ISSUE_TITLE: "OpenAPI drift: contract tests fail against the published file"
     steps:
       - name: Check out the repository
@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -80,31 +80,103 @@ jobs:
             gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "The contract tests pass again against $OPENAPI_URL. Run: $RUN_URL"
           done
 
+      # One fixed branch, openapi-drift/refresh, carries the refreshed copy: each run that finds a
+      # difference force pushes it (an open pull request from it follows), and a run that finds the copy
+      # matching again deletes it, which also closes such a pull request. When the repository does not
+      # let GitHub Actions push or open the pull request, the step records the refusal instead of
+      # failing, and the next step tracks the drift in one issue.
       - name: Open a pull request when the pinned copy differs
+        id: pr
         if: steps.fetch.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          refused_for_permission() {
+            grep -qiE 'not permitted to create or approve pull requests|resource not accessible by integration|permission to .* denied|returned error: 403' "$1"
+          }
+          branch="openapi-drift/refresh"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           if git diff --quiet -- openapi/openapi.yaml; then
             echo "::notice::The pinned openapi copy already matches the published file."
+            echo "differs=false" >> "$GITHUB_OUTPUT"
+            if git ls-remote --exit-code --heads "$remote" "$branch" > /dev/null; then
+              if ! git push "$remote" --delete "$branch" 2> "$RUNNER_TEMP/delete.err"; then
+                cat "$RUNNER_TEMP/delete.err" >&2
+                if refused_for_permission "$RUNNER_TEMP/delete.err"; then
+                  echo "::warning::GitHub Actions may not delete $branch in this repository; delete it by hand."
+                  exit 0
+                fi
+                exit 1
+              fi
+              echo "::notice::Deleted $branch, which also closes a pull request still open from it."
+            fi
             exit 0
           fi
-          branch="openapi-drift/$(date -u +%Y%m%d)"
-          if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[].number')" ]; then
-            echo "::notice::A pull request for $branch is already open."
-            exit 0
-          fi
+          echo "differs=true" >> "$GITHUB_OUTPUT"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
           git add openapi/openapi.yaml src/api/types.gen.ts
           git commit -m "chore: refresh the pinned openapi copy"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
-          gh pr create \
+          if ! git push --force "$remote" "$branch" 2> "$RUNNER_TEMP/push.err"; then
+            cat "$RUNNER_TEMP/push.err" >&2
+            if refused_for_permission "$RUNNER_TEMP/push.err"; then
+              echo "::warning::GitHub Actions may not push $branch in this repository; the drift is tracked in an issue."
+              echo "refused=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit 1
+          fi
+          if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            echo "::notice::The pull request from $branch is open and now carries this copy."
+            exit 0
+          fi
+          if ! gh pr create \
             --repo "$GITHUB_REPOSITORY" \
             --head "$branch" \
             --title "Refresh the pinned openapi copy" \
-            --body "The published $OPENAPI_URL differs from openapi/openapi.yaml and the contract tests pass against it. Types regenerated."
+            --body "The published $OPENAPI_URL differs from openapi/openapi.yaml and the contract tests pass against it. Types regenerated. The openapi-drift workflow rewrites $branch on each run that finds a difference and deletes it once the pinned copy matches." \
+            2> "$RUNNER_TEMP/pr.err"; then
+            cat "$RUNNER_TEMP/pr.err" >&2
+            if refused_for_permission "$RUNNER_TEMP/pr.err"; then
+              echo "::warning::GitHub Actions may not open pull requests in this repository; the drift is tracked in an issue."
+              echo "refused=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            exit 1
+          fi
+
+      # One open issue at most, the same pattern as the failure issue below: a refused pull request opens it
+      # or comments on the open one, and it closes once the pinned copy matches the published file again.
+      - name: Track the pinned copy drift in an issue when no pull request can be opened
+        if: steps.fetch.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DIFF_TITLE: "OpenAPI drift: pinned copy differs"
+          DIFFERS: ${{ steps.pr.outputs.differs }}
+          REFUSED: ${{ steps.pr.outputs.refused }}
+          BRANCH: ${{ steps.pr.outputs.branch }}
+        run: |
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$DIFF_TITLE\" in:title" --json number,title --jq 'map(select(.title == env.DIFF_TITLE)) | .[0].number // empty')
+          if [ "$DIFFERS" = "false" ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --repo "$GITHUB_REPOSITORY" --comment "The pinned openapi copy matches $OPENAPI_URL again. Run: $RUN_URL"
+            fi
+            exit 0
+          fi
+          if [ "$REFUSED" != "true" ]; then
+            exit 0
+          fi
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "The pinned copy still differs from $OPENAPI_URL and GitHub Actions could not open the pull request. Branch: $BRANCH. Run: $RUN_URL"
+            exit 0
+          fi
+          gh issue create \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$DIFF_TITLE" \
+            --body "The published $OPENAPI_URL differs from openapi/openapi.yaml and the contract tests pass against it, but GitHub Actions may not open the pull request in this repository, so the refreshed copy waits on branch $BRANCH (when the push was allowed). Bring openapi/openapi.yaml and src/api/types.gen.ts to main by hand, or let Actions open pull requests. Run: $RUN_URL"
 
       # One open issue at most: a later failure comments on the open one instead of opening another.
       - name: Open or update the drift issue on failure

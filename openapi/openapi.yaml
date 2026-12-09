@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: ZapClaw API
-  version: 1.12.0
+  version: 1.13.0
   description: >
     Public REST API for the ZapClaw WhatsApp gateway. Send WhatsApp text,
     template, media, sticker, location, contacts, reaction and interactive
@@ -12,7 +12,10 @@ info:
     page or export it as CSV, read the account's message usage, and read
     number and pricing analytics data. Inbound messages, delivery status
     updates, messages the business sends from the WhatsApp Business app or
-    WhatsApp Web (message.echo, opt-in) and WABA account events are delivered
+    WhatsApp Web (message.echo, opt-in), messages sent from the dashboard, the
+    ZapClaw Inbox, Chatwoot or a ZapClaw Agents agent (message.sent, opt-in),
+    changes in the WhatsApp Business app address book (address_book.updated,
+    opt-in) and WABA account events are delivered
     to a webhook URL configured in the ZapClaw dashboard.
     See https://zapclaw.app/docs.html for the webhook payload format.
 
@@ -29,7 +32,7 @@ info:
     whose subscription ended answers credit_balance_depleted, so branch on
     balancePause.cause, not on the 402 code), and what the numbers receive,
     phone echoes included, is stored and held in a queue: not sent to the webhook or to a
-    Chatwoot destination, left out of GET /api/v1/send/messages and its
+    Chatwoot or Meta format destination, left out of GET /api/v1/send/messages and its
     export, and a received message is not counted until it is released.
     Statuses of the account's own sends and account events are still
     delivered. The echo of a message sent through ZapClaw is not held. The
@@ -52,8 +55,8 @@ info:
     message.received its place in the order of arrival. The same delivery
     carries the headers X-ZapClaw-Held-Seconds and X-ZapClaw-Received-At, so
     an integration can skip a message too old to answer before parsing the
-    body. A Chatwoot destination receives Meta's body unchanged and carries
-    neither. Every other event has no held key.
+    body. A Chatwoot or Meta format destination receives Meta's body unchanged
+    and carries neither. Every other event has no held key.
 
 
     Webhook delivery: a failed delivery is retried 3 times (0s, 30s, 120s).
@@ -219,7 +222,9 @@ paths:
                   example: "5511999999999"
                 to:
                   type: string
-                  description: Recipient number, E.164 digits.
+                  description: >
+                    Recipient: a number with country code, E.164 digits, or the
+                    contact's BSUID (every send takes either).
                   example: "5511888888888"
                 text:
                   type: string
@@ -237,6 +242,7 @@ paths:
                     Optional wamid of a message to quote. The message is
                     delivered as a quoted reply in WhatsApp.
                   example: "wamid.HBg..."
+                bizOpaqueCallbackData: { $ref: "#/components/schemas/BizOpaqueCallbackData" }
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
         - $ref: "#/components/parameters/ZapClawRun"
@@ -308,6 +314,7 @@ paths:
                   pattern: "^https://"
                   maxLength: 2000
                   description: The media of an IMAGE, VIDEO or DOCUMENT header. Meta fetches it; ZapClaw never does.
+                bizOpaqueCallbackData: { $ref: "#/components/schemas/BizOpaqueCallbackData" }
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
         - $ref: "#/components/parameters/ZapClawRun"
@@ -381,12 +388,22 @@ paths:
                 filename:
                   type: string
                   description: File name (document only).
+                voice:
+                  type: boolean
+                  default: false
+                  description: >
+                    Audio only: true sends it as a voice message, which the
+                    contact sees with your profile picture and a microphone
+                    icon, and which reports a `played` status (status webhook)
+                    once played. The file must be OGG with the OPUS codec
+                    (Meta's rule). Refused with any other type (400).
                 replyTo:
                   type: string
                   description: >
                     Optional wamid of a message to quote. The message is
                     delivered as a quoted reply in WhatsApp.
                   example: "wamid.HBg..."
+                bizOpaqueCallbackData: { $ref: "#/components/schemas/BizOpaqueCallbackData" }
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
         - $ref: "#/components/parameters/ZapClawRun"
@@ -456,6 +473,7 @@ paths:
                     Optional wamid of a message to quote. The message is
                     delivered as a quoted reply in WhatsApp.
                   example: "wamid.HBg..."
+                bizOpaqueCallbackData: { $ref: "#/components/schemas/BizOpaqueCallbackData" }
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
@@ -523,6 +541,7 @@ paths:
                     Optional wamid of a message to quote. The message is
                     delivered as a quoted reply in WhatsApp.
                   example: "wamid.HBg..."
+                bizOpaqueCallbackData: { $ref: "#/components/schemas/BizOpaqueCallbackData" }
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
@@ -577,6 +596,7 @@ paths:
                     The reaction emoji. An empty or omitted value removes a
                     previous reaction.
                   example: "👍"
+                bizOpaqueCallbackData: { $ref: "#/components/schemas/BizOpaqueCallbackData" }
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
@@ -642,6 +662,7 @@ paths:
                     Optional wamid of a message to quote. The message is
                     delivered as a quoted reply in WhatsApp.
                   example: "wamid.HBg..."
+                bizOpaqueCallbackData: { $ref: "#/components/schemas/BizOpaqueCallbackData" }
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
@@ -1075,6 +1096,84 @@ paths:
     parameters:
       - $ref: "#/components/parameters/XClientId"
 
+  /api/v1/send/address-book:
+    get:
+      tags: [Numbers]
+      summary: Read the WhatsApp Business app address book
+      operationId: listAddressBook
+      description: |
+        Lists the contacts of the WhatsApp Business app address book that
+        ZapClaw stores for a number, with the name saved in the app, ordered
+        by `updated_at` and then `phone`. Use it for the first fill of a mirror
+        and to catch up after downtime; the `address_book.updated` webhook event
+        (opt-in, the `address_book` event) carries the changes after that.
+
+        Called with a standard API key, or with an admin key (zc_admin_) and the
+        X-Client-Id header, which needs the permission `messages:read`. An AI
+        agent key cannot call it.
+
+        While the organization does not keep the address book (Settings,
+        Privacy and contracts, WhatsApp Business app address book),
+        `address_book_enabled` is false and `contacts` is empty.
+
+        Meta sends the full address book only once, within 24 hours of the
+        connection: a number connected before the organization turned the
+        address book on has only what was added or edited in the app since.
+        Contacts stored before this route existed that also exchanged messages
+        have their saved name only after their next edit in the app.
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema: { type: string }
+          description: The sending number, as on the other /send routes. Without it the route uses the client's most recently connected number. An unknown number answers 404 with code NOT_FOUND.
+        - name: phone
+          in: query
+          required: false
+          schema: { type: string }
+          description: One contact, in the form ZapClaw stores numbers.
+        - name: updated_since
+          in: query
+          required: false
+          schema: { type: string, format: date-time }
+          description: Only contacts changed after this time.
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: string }
+          description: The `next_cursor` of the previous page, with the same filters.
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+          description: Contacts per page.
+      responses:
+        "200":
+          description: A page of the address book.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  address_book_enabled: { type: boolean }
+                  contacts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        phone: { type: string, example: "5491122223333", description: "Digits, in the form ZapClaw stores numbers (a Brazilian mobile without its 9th digit)." }
+                        saved_name: { type: string, nullable: true, example: "PX María" }
+                        state: { type: string, enum: [saved, removed] }
+                        updated_at: { type: string, format: date-time }
+                  next_cursor: { type: string, nullable: true, description: "Null on the last page." }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/AccountRestricted" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    parameters:
+      - $ref: "#/components/parameters/XClientId"
+
   /api/v1/media:
     post:
       tags: [Media]
@@ -1421,6 +1520,12 @@ paths:
                     Public https URL of the example asset Meta reviews. ZapClaw
                     downloads it and uploads it to Meta for you.
 
+                    The link has to open the file itself. The file is checked by
+                    its content, whatever its name or declared type: JPEG or PNG
+                    for IMAGE, MP4 for VIDEO, PDF for DOCUMENT. Anything else, a
+                    page that shows the file included, answers 400 with code
+                    HEADER_MEDIA_TYPE_UNSUPPORTED, and nothing reaches Meta.
+
                     This file is only the approval sample: at send time you
                     supply the real media in a `header` component parameter, so
                     one approved template serves many different images.
@@ -1592,9 +1697,9 @@ paths:
                         hasMedia:
                           type: boolean
                           description: >
-                            Whether the template carries a media header. Media is
-                            re-uploaded during replication, which needs the source
-                            URL to still be stored.
+                            Whether the template carries a media header. Its media
+                            is uploaded again during replication, from the stored
+                            source link or from the sample Meta keeps.
                         sourceAccountId: { type: string, format: uuid }
                         sourcePhoneNumber: { type: string, nullable: true }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1612,11 +1717,11 @@ paths:
         Account, from the copy stored on another of your numbers.
 
         Meta reviews each copy independently, so this returns a per-template
-        result rather than failing as a whole. A media header is re-uploaded to
-        the target account: Meta's media handles are single-use and account
-        scoped, which requires the original source URL to still be on file; a
-        template created before ZapClaw stored that URL reports an error and must
-        be recreated by hand.
+        result rather than failing as a whole. A media header is uploaded again
+        to the target account, since Meta's media handles are single-use: from
+        the source link stored with the template while it still opens the file,
+        otherwise from the sample Meta keeps for the source template. A template
+        whose media neither one hands over reports code HEADER_MEDIA_UNAVAILABLE.
       requestBody:
         required: true
         content:
@@ -1650,6 +1755,7 @@ paths:
                         name: { type: string }
                         ok: { type: boolean }
                         error: { type: string, nullable: true }
+                        code: { type: string, nullable: true }
                         template: { type: object, nullable: true }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1682,6 +1788,11 @@ paths:
         Meta has accepted the replacement, so a refused submission leaves the old
         template exactly as it was. Deleting the old one removes every language
         under its name.
+
+        For a media header, `headerMediaUrl` may be left out: the replacement then
+        keeps the media of the template it replaces, read from Meta. When Meta
+        does not hand it over, the answer is 400 with code
+        HEADER_MEDIA_UNAVAILABLE and the old template is untouched.
 
         For an APPROVED template, use `POST /api/v1/send/templates/{id}` instead.
       requestBody:
@@ -2017,7 +2128,9 @@ paths:
       summary: Set the profile picture
       operationId: updatePhoto
       description: >
-        Sets the business profile picture. The image file is capped at 5 MB.
+        Sets the business profile picture. The image file is capped at 5 MB and
+        must be a JPEG or PNG, checked by its content; any other file answers 400
+        with code PROFILE_PHOTO_TYPE_UNSUPPORTED before Meta is called.
       requestBody:
         required: true
         content:
@@ -2402,7 +2515,7 @@ paths:
       description: |
         The deliveries of the API key's client, newest first, a page at a
         time: the same log as the dashboard Logs, for every destination of the
-        client (native and Chatwoot). A delivery is one event for one
+        client (native, Chatwoot and Meta format). A delivery is one event for one
         destination, and its `id` is the value your endpoint received in the
         `X-ZapClaw-Delivery` header.
 
@@ -2429,11 +2542,11 @@ paths:
         - name: integrationMode
           in: query
           required: false
-          schema: { type: string, enum: [native, chatwoot] }
+          schema: { type: string, enum: [native, chatwoot, meta] }
           description: >
-            Only the deliveries of one destination: native (your webhook) or
-            chatwoot (the Chatwoot destination). Any other value is ignored,
-            not refused.
+            Only the deliveries of one destination: native (your webhook),
+            chatwoot (the Chatwoot destination) or meta (the Meta format
+            destination). Any other value is ignored, not refused.
         - name: reason
           in: query
           required: false
@@ -4077,10 +4190,11 @@ paths:
         Needs the permission `webhooks:write`. Sends a signed test to the
         destination and answers what came back as `lastTest`, whatever it was: a
         destination that refused or did not answer is a 200 with `ok: false`. For
-        Chatwoot, `phoneNumberId` (digits only) picks the number's inbox; it
-        answers 404 PHONE_NUMBER_NOT_FOUND when the client has no such live
-        number, and 400 INVALID_REQUEST when it is sent for a native
-        destination. 404 without a code when no webhook is set for the mode.
+        Chatwoot, `phoneNumberId` (digits only) picks the number's inbox, and
+        for the Meta format the number the test names; it answers 404
+        PHONE_NUMBER_NOT_FOUND when the client has no such live number, and 400
+        INVALID_REQUEST when it is sent for a native destination. 404 without
+        a code when no webhook is set for the mode.
       security:
         - AdminKeyAuth: []
         - BearerAuth: []
@@ -5072,9 +5186,12 @@ components:
       name: mode
       in: path
       required: true
-      schema: { type: "string", enum: ["native", "chatwoot"] }
+      schema: { type: "string", enum: ["native", "chatwoot", "meta"] }
       description: >
-        The destination: the native webhook or Chatwoot.
+        The destination: the native webhook, Chatwoot, or the Meta format (Meta's
+        own webhook body, received messages and statuses only, one change per
+        request, to the URL exactly as saved; its `events` are accepted and
+        ignored).
     AdminProblemCode:
       name: code
       in: path
@@ -5258,8 +5375,8 @@ components:
             The number's open account problems, oldest first, and an empty
             array when it has none. A problem is a Meta refusal that only the
             number's owner can fix at Meta, learned from the sends Meta refused
-            with one of eight codes, at once or later in a failed
-            message.status (SEND_PERMISSION_DENIED only at once, since a status
+            with one of nine codes, at once or later in a failed
+            message.status (code 10's SEND_PERMISSION_DENIED only at once, since a status
             carries no subcode, or from Meta refusing the Coexistence sync of a
             connect with code 10), from the API, the dashboard or the Chatwoot
             compatible routes. It is kept per kind of message, and per country
@@ -5332,7 +5449,9 @@ components:
             TEMPLATE_CLASSIFICATION_LIMITED (131064), NUMBER_QUALITY_LIMITED
             (131048), COUNTRY_RESTRICTED (130497) or SEND_PERMISSION_DENIED
             (10), which is code 10 with subcode 2593184 on a send, or code 10
-            on the Coexistence sync of a connect. Treat a code you
+            on the Coexistence sync of a connect. SEND_PERMISSION_DENIED (131005)
+            is code 131005 with no subcode, which a send answers with Meta's
+            plain error and no Error.code. Treat a code you
             do not know by its `severity` and `helpUrl`.
           example: BUSINESS_PAYMENT_ISSUE
         messageKind:
@@ -5752,8 +5871,8 @@ components:
           type: string
           description: >
             message.received, message.status, message.echo, account.<field>, or
-            meta.webhook for a Chatwoot destination, which receives Meta's own
-            envelope.
+            meta.webhook for a Chatwoot or Meta format destination, which
+            receives Meta's own envelope.
           example: message.received
         responseStatus:
           type: integer
@@ -5798,7 +5917,7 @@ components:
           description: When the event was recorded, in UTC.
         integrationMode:
           type: string
-          enum: [native, chatwoot]
+          enum: [native, chatwoot, meta]
           description: The destination the delivery is for.
       example:
         id: "3f6c1a52-8d4e-4b1a-9c2f-0e7d5a6b4c3d"
@@ -5936,7 +6055,7 @@ components:
                 The body that was sent: the event for a native webhook (a
                 message.received or message.echo that waited carries the
                 optional `held` object), Meta's envelope for a meta.webhook
-                delivery of a Chatwoot destination. Null
+                delivery of a Chatwoot or Meta format destination. Null
                 when `contentStored` is false: delivered while the organization
                 kept no message content (message retention 0).
             responseBody:
@@ -5987,7 +6106,10 @@ components:
                 Chatwoot destination gets its meta.webhook deliveries at the
                 base URL it has saved, any path in it included, plus
                 /webhooks/whatsapp/<phone_number_id>, and no account events
-                (account.*): see docs.html#chatwoot-account-events.
+                (account.*): see docs.html#chatwoot-account-events. A Meta
+                format destination gets its meta.webhook deliveries at the URL
+                exactly as saved, with nothing added: received messages and
+                statuses only, one change each, and no echo or account event.
                 An API key reads only the scheme and host of this URL, with the
                 port when it is not the default: https://n8n.example.com for
                 https://n8n.example.com/webhook/<id>. So with a key, build a
@@ -6574,6 +6696,18 @@ components:
       properties:
         truncated: { type: boolean }
 
+    BizOpaqueCallbackData:
+      type: string
+      minLength: 1
+      maxLength: 512
+      description: >
+        Optional text of your own, up to 512 characters, that never reaches the
+        contact. Meta hands it back on every status of the message, and ZapClaw
+        passes it on in the `message.status` webhook as
+        `data.biz_opaque_callback_data`, so you can tie a status to your own
+        record. On the Meta compatible route send Meta's own top level
+        `biz_opaque_callback_data`.
+
     TemplateVariables:
       type: object
       additionalProperties: false
@@ -6930,6 +7064,8 @@ components:
         link: { type: string, format: uri, pattern: "^https://", maxLength: 2000 }
         caption: { type: string, maxLength: 1024 }
         filename: { type: string, maxLength: 240 }
+        voice: { type: boolean, description: "Audio only: sent as a voice message." }
+        bizOpaqueCallbackData: { type: string, minLength: 1, maxLength: 512 }
 
     PreflightResult:
       type: object
@@ -6969,7 +7105,7 @@ components:
       { type: "object", properties: { id: { type: "string", format: "uuid" }, name: { type: "string" }, keyPrefix: { type: "string" }, kind: { type: "string" }, isActive: { type: "boolean" }, lastUsedAt: { type: "string", format: "date-time", nullable: true }, createdAt: { type: "string", format: "date-time" }, createdBy: { type: "object", nullable: true, description: "The person or admin key that created it." } } }
 
     AdminWebhook:
-      { type: "object", properties: { mode: { type: "string", enum: ["native", "chatwoot"] }, url: { type: "string" }, events: { type: "array", items: { type: "string" } }, isActive: { type: "boolean" }, secretPreview: { type: "string", example: "whsec_a1b2", description: "whsec_ and 4 characters. The secret itself is never in a read." } } }
+      { type: "object", properties: { mode: { type: "string", enum: ["native", "chatwoot", "meta"] }, url: { type: "string" }, events: { type: "array", items: { type: "string" } }, isActive: { type: "boolean" }, secretPreview: { type: "string", example: "whsec_a1b2", description: "whsec_ and 4 characters. The secret itself is never in a read." } } }
 
     AdminUsageLimits:
       type: object
@@ -7090,9 +7226,9 @@ components:
         - `INVALID_RECIPIENT`: `to` is not a recipient: a phone number with
           fewer than 6 or more than 15 digits (none at all included), or a
           BSUID longer than 160 characters. It must be a phone number with
-          country code, such as `5511987654321`, or a BSUID on the text,
-          template and media sends. Spaces, `+`, parentheses, dots and hyphens
-          around the digits are fine.
+          country code, such as `5511987654321`, or a BSUID, on every
+          send. Spaces, `+`, parentheses, dots and hyphens around the digits
+          are fine.
         - `RECIPIENT_IS_SENDER`: `to` is the number in `from`. WhatsApp cannot
           deliver a message to the number it is sent from, so send it to
           another number. A Brazilian mobile counts as the same number with or
@@ -7485,7 +7621,7 @@ components:
         in this account, or a malformed id. A client of another account is never
         told apart from one that does not exist. Also EVENT_ENDPOINT_NOT_FOUND
         (no account events webhook is saved), EVENT_DELIVERY_NOT_FOUND, and
-        PHONE_NUMBER_NOT_FOUND (the number a Chatwoot test names). A webhook mode
+        PHONE_NUMBER_NOT_FOUND (the number a Chatwoot or Meta format test names). A webhook mode
         that does not exist, or a mode with no webhook set, answers 404
         WEBHOOK_NOT_FOUND. A delivery that is not the client's (or a malformed id) answers 404
         DELIVERY_NOT_FOUND. When the Admin API is not switched on for the platform, every admin

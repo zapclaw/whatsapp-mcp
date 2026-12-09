@@ -377,6 +377,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/send/address-book": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the WhatsApp Business app address book
+         * @description Lists the contacts of the WhatsApp Business app address book that
+         *     ZapClaw stores for a number, with the name saved in the app, ordered
+         *     by `updated_at` and then `phone`. Use it for the first fill of a mirror
+         *     and to catch up after downtime; the `address_book.updated` webhook event
+         *     (opt-in, the `address_book` event) carries the changes after that.
+         *
+         *     Called with a standard API key, or with an admin key (zc_admin_) and the
+         *     X-Client-Id header, which needs the permission `messages:read`. An AI
+         *     agent key cannot call it.
+         *
+         *     While the organization does not keep the address book (Settings,
+         *     Privacy and contracts, WhatsApp Business app address book),
+         *     `address_book_enabled` is false and `contacts` is empty.
+         *
+         *     Meta sends the full address book only once, within 24 hours of the
+         *     connection: a number connected before the organization turned the
+         *     address book on has only what was added or edited in the app since.
+         *     Contacts stored before this route existed that also exchanged messages
+         *     have their saved name only after their next edit in the app.
+         */
+        get: operations["listAddressBook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media": {
         parameters: {
             query?: never;
@@ -515,11 +556,11 @@ export interface paths {
          *     Account, from the copy stored on another of your numbers.
          *
          *     Meta reviews each copy independently, so this returns a per-template
-         *     result rather than failing as a whole. A media header is re-uploaded to
-         *     the target account: Meta's media handles are single-use and account
-         *     scoped, which requires the original source URL to still be on file; a
-         *     template created before ZapClaw stored that URL reports an error and must
-         *     be recreated by hand.
+         *     result rather than failing as a whole. A media header is uploaded again
+         *     to the target account, since Meta's media handles are single-use: from
+         *     the source link stored with the template while it still opens the file,
+         *     otherwise from the sample Meta keeps for the source template. A template
+         *     whose media neither one hands over reports code HEADER_MEDIA_UNAVAILABLE.
          */
         post: operations["replicateTemplates"];
         delete?: never;
@@ -559,6 +600,11 @@ export interface paths {
          *     Meta has accepted the replacement, so a refused submission leaves the old
          *     template exactly as it was. Deleting the old one removes every language
          *     under its name.
+         *
+         *     For a media header, `headerMediaUrl` may be left out: the replacement then
+         *     keeps the media of the template it replaces, read from Meta. When Meta
+         *     does not hand it over, the answer is 400 with code
+         *     HEADER_MEDIA_UNAVAILABLE and the old template is untouched.
          *
          *     For an APPROVED template, use `POST /api/v1/send/templates/{id}` instead.
          */
@@ -699,7 +745,7 @@ export interface paths {
         put?: never;
         /**
          * Set the profile picture
-         * @description Sets the business profile picture. The image file is capped at 5 MB.
+         * @description Sets the business profile picture. The image file is capped at 5 MB and must be a JPEG or PNG, checked by its content; any other file answers 400 with code PROFILE_PHOTO_TYPE_UNSUPPORTED before Meta is called.
          */
         post: operations["updatePhoto"];
         delete?: never;
@@ -891,7 +937,7 @@ export interface paths {
          * List webhook deliveries
          * @description The deliveries of the API key's client, newest first, a page at a
          *     time: the same log as the dashboard Logs, for every destination of the
-         *     client (native and Chatwoot). A delivery is one event for one
+         *     client (native, Chatwoot and Meta format). A delivery is one event for one
          *     destination, and its `id` is the value your endpoint received in the
          *     `X-ZapClaw-Delivery` header.
          *
@@ -1783,7 +1829,7 @@ export interface paths {
         put?: never;
         /**
          * Send a signed test
-         * @description Needs the permission `webhooks:write`. Sends a signed test to the destination and answers what came back as `lastTest`, whatever it was: a destination that refused or did not answer is a 200 with `ok: false`. For Chatwoot, `phoneNumberId` (digits only) picks the number's inbox; it answers 404 PHONE_NUMBER_NOT_FOUND when the client has no such live number, and 400 INVALID_REQUEST when it is sent for a native destination. 404 without a code when no webhook is set for the mode.
+         * @description Needs the permission `webhooks:write`. Sends a signed test to the destination and answers what came back as `lastTest`, whatever it was: a destination that refused or did not answer is a 200 with `ok: false`. For Chatwoot, `phoneNumberId` (digits only) picks the number's inbox, and for the Meta format the number the test names; it answers 404 PHONE_NUMBER_NOT_FOUND when the client has no such live number, and 400 INVALID_REQUEST when it is sent for a native destination. 404 without a code when no webhook is set for the mode.
          */
         post: operations["adminTestWebhook"];
         delete?: never;
@@ -2369,7 +2415,7 @@ export interface components {
             qualityRating?: string;
             /** @example active */
             status?: string;
-            /** @description The number's open account problems, oldest first, and an empty array when it has none. A problem is a Meta refusal that only the number's owner can fix at Meta, learned from the sends Meta refused with one of eight codes, at once or later in a failed message.status (SEND_PERMISSION_DENIED only at once, since a status carries no subcode, or from Meta refusing the Coexistence sync of a connect with code 10), from the API, the dashboard or the Chatwoot compatible routes. It is kept per kind of message, and per country for COUNTRY_RESTRICTED. It closes only on evidence: a message of the same kind, created after the last refusal, that Meta reports delivered or read (to that country for COUNTRY_RESTRICTED), or, for ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only, a health read whose overall status is AVAILABLE. A 201 never closes one. The organization's owner is emailed once per problem, until it closes and opens again. An empty array does not mean Meta will accept the next send. See https://zapclaw.app/docs.html#account-problems. */
+            /** @description The number's open account problems, oldest first, and an empty array when it has none. A problem is a Meta refusal that only the number's owner can fix at Meta, learned from the sends Meta refused with one of nine codes, at once or later in a failed message.status (code 10's SEND_PERMISSION_DENIED only at once, since a status carries no subcode, or from Meta refusing the Coexistence sync of a connect with code 10), from the API, the dashboard or the Chatwoot compatible routes. It is kept per kind of message, and per country for COUNTRY_RESTRICTED. It closes only on evidence: a message of the same kind, created after the last refusal, that Meta reports delivered or read (to that country for COUNTRY_RESTRICTED), or, for ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only, a health read whose overall status is AVAILABLE. A 201 never closes one. The organization's owner is emailed once per problem, until it closes and opens again. An empty array does not mean Meta will accept the next send. See https://zapclaw.app/docs.html#account-problems. */
             accountProblems?: components["schemas"]["AccountProblem"][];
             /** @description Meta's last health status read of the number, null until a read succeeds. ZapClaw reads it every 12 hours, and soon after a new account problem, at most once an hour per number; a read that fails leaves the last one in place. See https://zapclaw.app/docs.html#number-health. */
             health?: components["schemas"]["NumberHealth"] | null;
@@ -2401,7 +2447,7 @@ export interface components {
              */
             metaCode?: number;
             /**
-             * @description The ZapClaw code of the refusal, the one Error.code, a stored message's errorCode and the status webhook's error_code give it: BUSINESS_PAYMENT_ISSUE (131042), ACCOUNT_LOCKED (131031), POLICY_BLOCKED (368), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_CLASSIFICATION_LIMITED (131064), NUMBER_QUALITY_LIMITED (131048), COUNTRY_RESTRICTED (130497) or SEND_PERMISSION_DENIED (10), which is code 10 with subcode 2593184 on a send, or code 10 on the Coexistence sync of a connect. Treat a code you do not know by its `severity` and `helpUrl`.
+             * @description The ZapClaw code of the refusal, the one Error.code, a stored message's errorCode and the status webhook's error_code give it: BUSINESS_PAYMENT_ISSUE (131042), ACCOUNT_LOCKED (131031), POLICY_BLOCKED (368), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_CLASSIFICATION_LIMITED (131064), NUMBER_QUALITY_LIMITED (131048), COUNTRY_RESTRICTED (130497) or SEND_PERMISSION_DENIED (10), which is code 10 with subcode 2593184 on a send, or code 10 on the Coexistence sync of a connect. SEND_PERMISSION_DENIED (131005) is code 131005 with no subcode, which a send answers with Meta's plain error and no Error.code. Treat a code you do not know by its `severity` and `helpUrl`.
              * @example BUSINESS_PAYMENT_ISSUE
              */
             code?: string;
@@ -2724,7 +2770,7 @@ export interface components {
              */
             id?: string;
             /**
-             * @description message.received, message.status, message.echo, account.<field>, or meta.webhook for a Chatwoot destination, which receives Meta's own envelope.
+             * @description message.received, message.status, message.echo, account.<field>, or meta.webhook for a Chatwoot or Meta format destination, which receives Meta's own envelope.
              * @example message.received
              */
             eventType?: string;
@@ -2760,7 +2806,7 @@ export interface components {
              * @description The destination the delivery is for.
              * @enum {string}
              */
-            integrationMode?: "native" | "chatwoot";
+            integrationMode?: "native" | "chatwoot" | "meta";
         };
         /**
          * @description One delivery as the list gives it: the fields of WebhookDelivery, plus why it did not land.
@@ -2892,7 +2938,7 @@ export interface components {
             reason?: "http_4xx" | "http_5xx" | "no_answer" | "refused" | "zapclaw" | "discarded" | null;
             failureCode?: components["schemas"]["WebhookFailureCode"];
             failureRawCode?: components["schemas"]["WebhookFailureRawCode"];
-            /** @description The body that was sent: the event for a native webhook (a message.received or message.echo that waited carries the optional `held` object), Meta's envelope for a meta.webhook delivery of a Chatwoot destination. Null when `contentStored` is false: delivered while the organization kept no message content (message retention 0). */
+            /** @description The body that was sent: the event for a native webhook (a message.received or message.echo that waited carries the optional `held` object), Meta's envelope for a meta.webhook delivery of a Chatwoot or Meta format destination. Null when `contentStored` is false: delivered while the organization kept no message content (message retention 0). */
             payload?: Record<string, never> | null;
             /** @description What your endpoint answered on the last attempt, cut at 2000 characters. Null when `contentStored` is false: the answer is cleared with the payload. With responseStatus null no HTTP answer came back, and the text is ZapClaw's own, such as `Request failed: ...`, which can quote the address it was posting to. An API key reads this text, whoever wrote it, with every URL in it cut to its scheme and host, or `[url hidden]` when it is not an http, https, ws, wss or ftp address, or does not parse. A URL runs up to whitespace, a double quote or an angle bracket. Where the text repeats a piece of the webhook URL saved now, as it was posted, a key reads `[path hidden]` instead. The path is such a piece at any length, alone or with its query: `Cannot POST /webhook/<id>` reads `Cannot POST [path hidden]`. From 8 characters, so are the rest of the path after any of its slashes, each of its segments, the query without its `?`, each `name=value` pair in it and each value, which is how some tools name a webhook. A piece counts only as a whole word: where it starts or ends with an ASCII letter or digit, or an underscore, the character next to it in the text must be none of those. So a segment of 8 characters or more that is a plain word, such as `webhooks`, reads `[path hidden]` wherever the text uses it on its own. These reach a key as sent: a shorter rest of the path, segment, query, pair or value; a repeat that runs on into an ASCII letter or digit, or an underscore; a repeat your endpoint rewrote (percent-decoded or HTML-escaped, say) or that the 2000 character limit cut short; and the path of a URL saved before. Any whole piece in them that still reads as posted is hidden all the same. The dashboard reads the text whole. */
             responseBody?: string | null;
@@ -2901,7 +2947,7 @@ export interface components {
              * @description When the next attempt is due.
              */
             nextRetryAt?: string | null;
-            /** @description The URL the delivery's destination has saved now, read when the delivery is fetched: after a URL change an older delivery shows the new one, and its retries and resends go there too. A Chatwoot destination gets its meta.webhook deliveries at the base URL it has saved, any path in it included, plus /webhooks/whatsapp/<phone_number_id>, and no account events (account.*): see docs.html#chatwoot-account-events. An API key reads only the scheme and host of this URL, with the port when it is not the default: https://n8n.example.com for https://n8n.example.com/webhook/<id>. So with a key, build a Chatwoot address from the base URL you saved, not from url. A token in the path or the query, a user name and password, and a fragment are never in the url a key reads, and a key gets null when the saved URL is not a valid URL. The dashboard shows the full URL. The signing secret is never included. Your endpoint's own answer in responseBody can still repeat part of its address in a form ZapClaw does not hide (see responseBody), so have your endpoint verify X-ZapClaw-Signature (see https://zapclaw.app/docs.html#webhook-signature) rather than trust a secret URL alone. */
+            /** @description The URL the delivery's destination has saved now, read when the delivery is fetched: after a URL change an older delivery shows the new one, and its retries and resends go there too. A Chatwoot destination gets its meta.webhook deliveries at the base URL it has saved, any path in it included, plus /webhooks/whatsapp/<phone_number_id>, and no account events (account.*): see docs.html#chatwoot-account-events. A Meta format destination gets its meta.webhook deliveries at the URL exactly as saved, with nothing added: received messages and statuses only, one change each, and no echo or account event. An API key reads only the scheme and host of this URL, with the port when it is not the default: https://n8n.example.com for https://n8n.example.com/webhook/<id>. So with a key, build a Chatwoot address from the base URL you saved, not from url. A token in the path or the query, a user name and password, and a fragment are never in the url a key reads, and a key gets null when the saved URL is not a valid URL. The dashboard shows the full URL. The signing secret is never included. Your endpoint's own answer in responseBody can still repeat part of its address in a form ZapClaw does not hide (see responseBody), so have your endpoint verify X-ZapClaw-Signature (see https://zapclaw.app/docs.html#webhook-signature) rather than trust a secret URL alone. */
             url?: string | null;
         };
         /** @description One of the two. `ids` wins when it is a non-empty array; `status` is read only when `ids` is absent or empty. */
@@ -3207,6 +3253,8 @@ export interface components {
         TemplateListAgentFields: {
             truncated: boolean;
         };
+        /** @description Optional text of your own, up to 512 characters, that never reaches the contact. Meta hands it back on every status of the message, and ZapClaw passes it on in the `message.status` webhook as `data.biz_opaque_callback_data`, so you can tie a status to your own record. On the Meta compatible route send Meta's own top level `biz_opaque_callback_data`. */
+        BizOpaqueCallbackData: string;
         /** @description Values for the template's variables. ZapClaw builds Meta's components from them and the stored template. Each value must fit the maxLength GET /api/v1/send/templates returns, and contain no newline, no tab and no run of more than four spaces (400 TEMPLATE_VARIABLES_INVALID). */
         TemplateVariables: {
             header?: string[];
@@ -3435,6 +3483,9 @@ export interface components {
             link?: string;
             caption?: string;
             filename?: string;
+            /** @description Audio only: sent as a voice message. */
+            voice?: boolean;
+            bizOpaqueCallbackData?: string;
         };
         PreflightResult: {
             /** @enum {string} */
@@ -3604,7 +3655,7 @@ export interface components {
         };
         AdminWebhook: {
             /** @enum {string} */
-            mode?: "native" | "chatwoot";
+            mode?: "native" | "chatwoot" | "meta";
             url?: string;
             events?: string[];
             isActive?: boolean;
@@ -3827,9 +3878,9 @@ export interface components {
          *     - `INVALID_RECIPIENT`: `to` is not a recipient: a phone number with
          *       fewer than 6 or more than 15 digits (none at all included), or a
          *       BSUID longer than 160 characters. It must be a phone number with
-         *       country code, such as `5511987654321`, or a BSUID on the text,
-         *       template and media sends. Spaces, `+`, parentheses, dots and hyphens
-         *       around the digits are fine.
+         *       country code, such as `5511987654321`, or a BSUID, on every
+         *       send. Spaces, `+`, parentheses, dots and hyphens around the digits
+         *       are fine.
          *     - `RECIPIENT_IS_SENDER`: `to` is the number in `from`. WhatsApp cannot
          *       deliver a message to the number it is sent from, so send it to
          *       another number. A Brazilian mobile counts as the same number with or
@@ -4268,7 +4319,7 @@ export interface components {
                 };
             };
         };
-        /** @description CLIENT_NOT_FOUND, NUMBER_NOT_FOUND, KEY_NOT_FOUND or LINK_NOT_FOUND: not in this account, or a malformed id. A client of another account is never told apart from one that does not exist. Also EVENT_ENDPOINT_NOT_FOUND (no account events webhook is saved), EVENT_DELIVERY_NOT_FOUND, and PHONE_NUMBER_NOT_FOUND (the number a Chatwoot test names). A webhook mode that does not exist, or a mode with no webhook set, answers 404 WEBHOOK_NOT_FOUND. A delivery that is not the client's (or a malformed id) answers 404 DELIVERY_NOT_FOUND. When the Admin API is not switched on for the platform, every admin route answers 404 route not found. */
+        /** @description CLIENT_NOT_FOUND, NUMBER_NOT_FOUND, KEY_NOT_FOUND or LINK_NOT_FOUND: not in this account, or a malformed id. A client of another account is never told apart from one that does not exist. Also EVENT_ENDPOINT_NOT_FOUND (no account events webhook is saved), EVENT_DELIVERY_NOT_FOUND, and PHONE_NUMBER_NOT_FOUND (the number a Chatwoot or Meta format test names). A webhook mode that does not exist, or a mode with no webhook set, answers 404 WEBHOOK_NOT_FOUND. A delivery that is not the client's (or a malformed id) answers 404 DELIVERY_NOT_FOUND. When the Admin API is not switched on for the platform, every admin route answers 404 route not found. */
         AdminNotFound: {
             headers: {
                 [name: string]: unknown;
@@ -4358,8 +4409,8 @@ export interface components {
         AdminNumberId: string;
         AdminLinkId: string;
         AdminKeyId: string;
-        /** @description The destination: the native webhook or Chatwoot. */
-        AdminWebhookMode: "native" | "chatwoot";
+        /** @description The destination: the native webhook, Chatwoot, or the Meta format (Meta's own webhook body, received messages and statuses only, one change per request, to the URL exactly as saved; its `events` are accepted and ignored). */
+        AdminWebhookMode: "native" | "chatwoot" | "meta";
         /** @description The ZapClaw code of an open account problem, such as BUSINESS_PAYMENT_ISSUE. */
         AdminProblemCode: string;
         AdminDeliveryId: string;
@@ -4408,7 +4459,7 @@ export interface operations {
                      */
                     from: string;
                     /**
-                     * @description Recipient number, E.164 digits.
+                     * @description Recipient: a number with country code, E.164 digits, or the contact's BSUID (every send takes either).
                      * @example 5511888888888
                      */
                     to: string;
@@ -4424,6 +4475,7 @@ export interface operations {
                      * @example wamid.HBg...
                      */
                     replyTo?: string;
+                    bizOpaqueCallbackData?: components["schemas"]["BizOpaqueCallbackData"];
                 };
             };
         };
@@ -4493,6 +4545,7 @@ export interface operations {
                      * @description The media of an IMAGE, VIDEO or DOCUMENT header. Meta fetches it; ZapClaw never does.
                      */
                     headerMediaUrl?: string;
+                    bizOpaqueCallbackData?: components["schemas"]["BizOpaqueCallbackData"];
                 };
             };
         };
@@ -4557,10 +4610,16 @@ export interface operations {
                     /** @description File name (document only). */
                     filename?: string;
                     /**
+                     * @description Audio only: true sends it as a voice message, which the contact sees with your profile picture and a microphone icon, and which reports a `played` status (status webhook) once played. The file must be OGG with the OPUS codec (Meta's rule). Refused with any other type (400).
+                     * @default false
+                     */
+                    voice?: boolean;
+                    /**
                      * @description Optional wamid of a message to quote. The message is delivered as a quoted reply in WhatsApp.
                      * @example wamid.HBg...
                      */
                     replyTo?: string;
+                    bizOpaqueCallbackData?: components["schemas"]["BizOpaqueCallbackData"];
                 };
             };
         };
@@ -4630,6 +4689,7 @@ export interface operations {
                      * @example wamid.HBg...
                      */
                     replyTo?: string;
+                    bizOpaqueCallbackData?: components["schemas"]["BizOpaqueCallbackData"];
                 };
             };
         };
@@ -4699,6 +4759,7 @@ export interface operations {
                      * @example wamid.HBg...
                      */
                     replyTo?: string;
+                    bizOpaqueCallbackData?: components["schemas"]["BizOpaqueCallbackData"];
                 };
             };
         };
@@ -4753,6 +4814,7 @@ export interface operations {
                      * @example 👍
                      */
                     emoji?: string;
+                    bizOpaqueCallbackData?: components["schemas"]["BizOpaqueCallbackData"];
                 };
             };
         };
@@ -4830,6 +4892,7 @@ export interface operations {
                      * @example wamid.HBg...
                      */
                     replyTo?: string;
+                    bizOpaqueCallbackData?: components["schemas"]["BizOpaqueCallbackData"];
                 };
             };
         };
@@ -5236,6 +5299,62 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    listAddressBook: {
+        parameters: {
+            query?: {
+                /** @description The sending number, as on the other /send routes. Without it the route uses the client's most recently connected number. An unknown number answers 404 with code NOT_FOUND. */
+                from?: string;
+                /** @description One contact, in the form ZapClaw stores numbers. */
+                phone?: string;
+                /** @description Only contacts changed after this time. */
+                updated_since?: string;
+                /** @description The `next_cursor` of the previous page, with the same filters. */
+                cursor?: string;
+                /** @description Contacts per page. */
+                limit?: number;
+            };
+            header?: {
+                /** @description The client an admin key (zc_admin_) acts on. Ignored for a client key or an AI agent key. A personal account may leave it out; an agency with more than one client gets 400 CLIENT_REQUIRED without it. A client of another account answers 404 CLIENT_NOT_FOUND, a suspended one 403 CLIENT_SUSPENDED and an archived one 403 CLIENT_ARCHIVED. The permission the admin key needs is named under Admin API in the description of the operation. */
+                "X-Client-Id"?: components["parameters"]["XClientId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the address book. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        address_book_enabled?: boolean;
+                        contacts?: {
+                            /**
+                             * @description Digits, in the form ZapClaw stores numbers (a Brazilian mobile without its 9th digit).
+                             * @example 5491122223333
+                             */
+                            phone?: string;
+                            /** @example PX María */
+                            saved_name?: string | null;
+                            /** @enum {string} */
+                            state?: "saved" | "removed";
+                            /** Format: date-time */
+                            updated_at?: string;
+                        }[];
+                        /** @description Null on the last page. */
+                        next_cursor?: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AccountRestricted"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
     uploadMedia: {
         parameters: {
             query?: never;
@@ -5532,6 +5651,7 @@ export interface operations {
                     /**
                      * Format: uri
                      * @description Public https URL of the example asset Meta reviews. ZapClaw downloads it and uploads it to Meta for you.
+                     *     The link has to open the file itself. The file is checked by its content, whatever its name or declared type: JPEG or PNG for IMAGE, MP4 for VIDEO, PDF for DOCUMENT. Anything else, a page that shows the file included, answers 400 with code HEADER_MEDIA_TYPE_UNSUPPORTED, and nothing reaches Meta.
                      *     This file is only the approval sample: at send time you supply the real media in a `header` component parameter, so one approved template serves many different images.
                      * @example https://example.com/banner.jpg
                      */
@@ -5668,7 +5788,7 @@ export interface operations {
                             category?: string;
                             language?: string;
                             bodyText?: string | null;
-                            /** @description Whether the template carries a media header. Media is re-uploaded during replication, which needs the source URL to still be stored. */
+                            /** @description Whether the template carries a media header. Its media is uploaded again during replication, from the stored source link or from the sample Meta keeps. */
                             hasMedia?: boolean;
                             /** Format: uuid */
                             sourceAccountId?: string;
@@ -5716,6 +5836,7 @@ export interface operations {
                             name?: string;
                             ok?: boolean;
                             error?: string | null;
+                            code?: string | null;
                             template?: Record<string, never> | null;
                         }[];
                     };
@@ -6422,8 +6543,8 @@ export interface operations {
             query?: {
                 /** @description Only the deliveries in this state. Any other value is ignored, not refused. */
                 status?: "pending" | "success" | "failed" | "retrying";
-                /** @description Only the deliveries of one destination: native (your webhook) or chatwoot (the Chatwoot destination). Any other value is ignored, not refused. */
-                integrationMode?: "native" | "chatwoot";
+                /** @description Only the deliveries of one destination: native (your webhook), chatwoot (the Chatwoot destination) or meta (the Meta format destination). Any other value is ignored, not refused. */
+                integrationMode?: "native" | "chatwoot" | "meta";
                 /** @description Only the deliveries that did not land for this reason (see `reason` in WebhookDeliveryListItem). Any other value is ignored, not refused. */
                 reason?: "http_4xx" | "http_5xx" | "no_answer" | "refused" | "zapclaw" | "discarded";
                 /** @description Deliveries per page. A value out of range is brought into range. */
@@ -8137,7 +8258,7 @@ export interface operations {
             path: {
                 /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
                 clientId: components["parameters"]["AdminClientId"];
-                /** @description The destination: the native webhook or Chatwoot. */
+                /** @description The destination: the native webhook, Chatwoot, or the Meta format (Meta's own webhook body, received messages and statuses only, one change per request, to the URL exactly as saved; its `events` are accepted and ignored). */
                 mode: components["parameters"]["AdminWebhookMode"];
             };
             cookie?: never;
@@ -8180,7 +8301,7 @@ export interface operations {
             path: {
                 /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
                 clientId: components["parameters"]["AdminClientId"];
-                /** @description The destination: the native webhook or Chatwoot. */
+                /** @description The destination: the native webhook, Chatwoot, or the Meta format (Meta's own webhook body, received messages and statuses only, one change per request, to the URL exactly as saved; its `events` are accepted and ignored). */
                 mode: components["parameters"]["AdminWebhookMode"];
             };
             cookie?: never;
@@ -8207,7 +8328,7 @@ export interface operations {
             path: {
                 /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
                 clientId: components["parameters"]["AdminClientId"];
-                /** @description The destination: the native webhook or Chatwoot. */
+                /** @description The destination: the native webhook, Chatwoot, or the Meta format (Meta's own webhook body, received messages and statuses only, one change per request, to the URL exactly as saved; its `events` are accepted and ignored). */
                 mode: components["parameters"]["AdminWebhookMode"];
             };
             cookie?: never;
@@ -8246,7 +8367,7 @@ export interface operations {
             path: {
                 /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
                 clientId: components["parameters"]["AdminClientId"];
-                /** @description The destination: the native webhook or Chatwoot. */
+                /** @description The destination: the native webhook, Chatwoot, or the Meta format (Meta's own webhook body, received messages and statuses only, one change per request, to the URL exactly as saved; its `events` are accepted and ignored). */
                 mode: components["parameters"]["AdminWebhookMode"];
             };
             cookie?: never;
@@ -8277,7 +8398,7 @@ export interface operations {
             path: {
                 /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
                 clientId: components["parameters"]["AdminClientId"];
-                /** @description The destination: the native webhook or Chatwoot. */
+                /** @description The destination: the native webhook, Chatwoot, or the Meta format (Meta's own webhook body, received messages and statuses only, one change per request, to the URL exactly as saved; its `events` are accepted and ignored). */
                 mode: components["parameters"]["AdminWebhookMode"];
             };
             cookie?: never;
@@ -8309,7 +8430,7 @@ export interface operations {
             path: {
                 /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
                 clientId: components["parameters"]["AdminClientId"];
-                /** @description The destination: the native webhook or Chatwoot. */
+                /** @description The destination: the native webhook, Chatwoot, or the Meta format (Meta's own webhook body, received messages and statuses only, one change per request, to the URL exactly as saved; its `events` are accepted and ignored). */
                 mode: components["parameters"]["AdminWebhookMode"];
             };
             cookie?: never;
@@ -8365,7 +8486,7 @@ export interface operations {
             path: {
                 /** @description A client of the account. An id of another account answers 404 CLIENT_NOT_FOUND. */
                 clientId: components["parameters"]["AdminClientId"];
-                /** @description The destination: the native webhook or Chatwoot. */
+                /** @description The destination: the native webhook, Chatwoot, or the Meta format (Meta's own webhook body, received messages and statuses only, one change per request, to the URL exactly as saved; its `events` are accepted and ignored). */
                 mode: components["parameters"]["AdminWebhookMode"];
             };
             cookie?: never;
