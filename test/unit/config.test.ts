@@ -484,6 +484,8 @@ describe("serve config", () => {
       loadServeConfig({ ...prod, ZAPCLAW_INTERNAL_API_URL: url, MCP_INTROSPECT_SECRET: INTROSPECT_SECRET });
     const accepted: Array<[string, string]> = [
       ["http://zapclaw-api:3101", "http://zapclaw-api:3101"],
+      ["http://zapclaw_backend:3101", "http://zapclaw_backend:3101"],
+      ["http://my_stack_api.internal:3101", "http://my_stack_api.internal:3101"],
       ["http://localhost:3101/", "http://localhost:3101"],
       ["http://backend.internal:3101", "http://backend.internal:3101"],
       ["http://api.zapclaw.internal", "http://api.zapclaw.internal"],
@@ -517,6 +519,9 @@ describe("serve config", () => {
       "http://[2001:db8::1]",
       "http://[::ffff:10.0.0.1]",
       "http://backend.",
+      "http://_backend:3101",
+      "http://backend_:3101",
+      "http://zapclaw_backend.evil.com",
       "http://10",
     ];
     for (const value of refused) {

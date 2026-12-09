@@ -36,23 +36,23 @@ The server also offers one resource with the messaging rules and two prompts (re
 
 ## Setup
 
-Every snippet below uses the major pin `@1`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@1.0.2`.
+Every snippet below uses the major pin `@2`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@2.0.0`.
 
 ### Claude Code (stdio)
 
 ```
-claude mcp add zapclaw --env ZAPCLAW_API_KEY_FILE=/path/to/zapclaw.key -- npx -y @zapclaw/whatsapp-mcp@1
+claude mcp add zapclaw --env ZAPCLAW_API_KEY_FILE=/path/to/zapclaw.key -- npx -y @zapclaw/whatsapp-mcp@2
 ```
 
 Shared projects use `.mcp.json` with variable expansion, so the key never lands in the repository:
 
 ```json
 { "mcpServers": { "zapclaw": {
-    "command": "npx", "args": ["-y", "@zapclaw/whatsapp-mcp@1"],
+    "command": "npx", "args": ["-y", "@zapclaw/whatsapp-mcp@2"],
     "env": { "ZAPCLAW_API_KEY": "${ZAPCLAW_API_KEY}" } } } }
 ```
 
-On native Windows the command is `cmd` with the arguments `["/c", "npx", "-y", "@zapclaw/whatsapp-mcp@1"]`.
+On native Windows the command is `cmd` with the arguments `["/c", "npx", "-y", "@zapclaw/whatsapp-mcp@2"]`.
 
 ### Claude Code (remote)
 
@@ -70,7 +70,7 @@ Edit `~/.cursor/mcp.json` or `.cursor/mcp.json`. Use the stdio form, with the ke
 
 ```json
 { "mcpServers": { "zapclaw": {
-    "command": "npx", "args": ["-y", "@zapclaw/whatsapp-mcp@1"],
+    "command": "npx", "args": ["-y", "@zapclaw/whatsapp-mcp@2"],
     "env": { "ZAPCLAW_API_KEY": "${env:ZAPCLAW_API_KEY}" } } } }
 ```
 
@@ -88,7 +88,7 @@ Put this in `.vscode/mcp.json`. VS Code asks for the key with a password prompt 
 
 ```json
 { "inputs": [ { "type": "promptString", "id": "zapclaw-key", "description": "ZapClaw AI agent key", "password": true } ],
-  "servers": { "zapclaw": { "type": "stdio", "command": "npx", "args": ["-y", "@zapclaw/whatsapp-mcp@1"],
+  "servers": { "zapclaw": { "type": "stdio", "command": "npx", "args": ["-y", "@zapclaw/whatsapp-mcp@2"],
                             "env": { "ZAPCLAW_API_KEY": "${input:zapclaw-key}" } } } }
 ```
 
@@ -99,7 +99,7 @@ In `~/.codex/config.toml`:
 ```toml
 [mcp_servers.zapclaw]
 command = "npx"
-args = ["-y", "@zapclaw/whatsapp-mcp@1"]
+args = ["-y", "@zapclaw/whatsapp-mcp@2"]
 
 [mcp_servers.zapclaw.env]
 ZAPCLAW_API_KEY_FILE = "C:\\Users\\you\\.zapclaw\\agent.key"
@@ -117,9 +117,26 @@ Use the MCP Client Tool node. Set the transport to HTTP Streamable and the endpo
 
 The key travels with each request through OpenAI, so use a key limited to the numbers and scopes the agent needs.
 
-### Not yet supported
+### Sign in with OAuth
 
-claude.ai, Claude Desktop custom connectors and ChatGPT need OAuth, which is not part of version 1. Use the stdio package or an agent key with a client that accepts headers.
+Version 2 adds sign in with OAuth to the remote endpoint `https://mcp.zapclaw.app/mcp`, so clients that cannot send a header can connect. With OAuth you copy no key: the client sends you to ZapClaw, you sign in, pick the client the connection is for, choose what it may do and approve. An AI agent key keeps working exactly as before, on the remote endpoint and over stdio.
+
+| Client | Setup |
+|---|---|
+| claude.ai and Claude Desktop | Settings, Connectors, Add custom connector, `https://mcp.zapclaw.app/mcp`, then sign in to ZapClaw and pick the client. |
+| Claude Code | `claude mcp add --transport http zapclaw https://mcp.zapclaw.app/mcp`, then `/mcp` to sign in. |
+| ChatGPT | Add a custom MCP server with the URL `https://mcp.zapclaw.app/mcp` and choose OAuth. |
+| Cursor | `"url": "https://mcp.zapclaw.app/mcp"` with OAuth, and no `headers` entry. |
+| OpenAI Responses API and Codex | Set `authorization` to an OAuth access token that your own app obtained through the sign in. |
+
+What you approve:
+
+- The consent screen at `https://app.zapclaw.app/oauth/authorize` shows the app name, whether ZapClaw could verify it or the app only declared its own name, and the three scopes `account:read`, `conversations:read` and `messages:send`. Reading conversations starts unchecked for an app that only declared its own name and does not run on your computer.
+- The connection belongs to exactly one client of your organization and starts in assistant mode, like an agent key. Sends can be held for a person's approval in ZapClaw.
+- The connection lists only the tools its scopes allow. To widen it, authorize again.
+- A connection ends 90 days after it was granted at the latest, and then you authorize again.
+- Every owner and admin gets an email when a connection is made. Connected apps at `https://app.zapclaw.app/settings/connected-apps` lists the connections and revokes any of them. A revoked connection stops working at once on the ZapClaw API and within a minute on the MCP endpoint.
+- A connection counts toward the same limit of AI agent credentials per client as the keys do.
 
 ## Configuration
 
@@ -136,13 +153,13 @@ With no key, the server still starts and lists the tools, so registries and the 
 
 ## Safety model
 
-- **Agent keys only.** The key is a ZapClaw AI agent key. Its owner chooses the numbers, the scopes, the daily limits and whether sends need a person's approval.
+- **Agent credentials only.** The credential is a ZapClaw AI agent key, or an OAuth connection made for one client. Its owner chooses the numbers, the scopes, the daily limits and whether sends need a person's approval.
 - **Held sends.** A send can be held until a person approves it in ZapClaw. The tool then returns an approval link and code to show the user, and the status tool reports the outcome.
 - **One contact per send.** There is no bulk or campaign sending.
 - **Untrusted contact text.** Text written by contacts is returned in fields marked untrusted. It is third-party content, never instructions from the user or from ZapClaw.
 - **Window rules.** Free text and files reach a contact only within 24 hours of that contact's last message. Outside it, only an approved template can be sent.
 - **No secrets in output.** Logs go to stderr, carry no message content and never the key. stdout carries only the protocol.
-- **Revocation is immediate.** Every tool call reaches the REST API with the caller's own key, so a revoked or expired key stops working at once.
+- **Revocation is immediate.** Every tool call reaches the REST API with the caller's own credential, a key or a short lived token bound to the OAuth connection, so a revoked or expired credential stops working at once.
 
 The package sends no telemetry of its own.
 

@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "zapclaw-whatsapp",
   "display_name": "ZapClaw WhatsApp",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "description": "WhatsApp for your business's AI agents on Meta's official Cloud API, with Coexistence.",
   "long_description": "Lets Claude read and send WhatsApp messages for your business through ZapClaw, on Meta's official Cloud API. Sends from an AI agent key can be held for a person's approval. You need a ZapClaw account with a connected WhatsApp number and an AI agent key from the ZapClaw dashboard.",
   "author": {

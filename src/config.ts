@@ -314,7 +314,8 @@ function isPrivateIpv4(host: string): boolean {
 
 /**
  * True for a host that is not reachable from the public internet: a single label name (a
- * container network alias), a name under .internal, a private or loopback IPv4 address, or ::1
+ * container network alias, underscores allowed inside it because Docker Swarm and Easypanel name a
+ * service <project>_<service>, as in zapclaw_backend), a name under .internal, a private or loopback IPv4 address, or ::1
  * and the unique local IPv6 range fc00::/7. Everything else, public names included, needs https.
  * The input is URL.hostname, which is already lower case and canonical.
  */
@@ -325,7 +326,7 @@ function isInternalHost(hostname: string): boolean {
     return v6 === "::1" || /^f[cd][0-9a-f]{0,2}:/.test(v6);
   }
   if (/^\d+(\.\d+){3}$/.test(host)) return isPrivateIpv4(host);
-  const label = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
+  const label = /^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$/;
   if (!host.includes(".")) return label.test(host);
   const labels = host.split(".");
   return labels.length >= 2 && labels[labels.length - 1] === "internal" && labels.every((l) => label.test(l));

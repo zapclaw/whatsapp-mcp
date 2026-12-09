@@ -2,6 +2,17 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 2.0.0
+
+Adds sign in with OAuth to the remote endpoint. The local stdio package and AI agent keys work as they did in version 1.
+
+- OAuth sign in at `https://mcp.zapclaw.app/mcp` for claude.ai and Claude Desktop custom connectors, ChatGPT, Cursor and Claude Code (`/mcp`). The person signs in to ZapClaw, picks the client the connection is for and approves the scopes.
+- A missing or invalid credential on the remote endpoint is answered with a `WWW-Authenticate` challenge that points to the protected resource metadata at `/.well-known/oauth-protected-resource/mcp`. Without the stage 2 settings the endpoint keeps the stage 1 challenge.
+- An OAuth connection lists only the tools of the scopes it was granted.
+- The registry entry marks the `X-API-Key` header as optional.
+- The package pin in the setup snippets moves from `@1` to `@2`.
+- The internal API address of the remote endpoint (`ZAPCLAW_INTERNAL_API_URL`) accepts a container host name with underscores, such as `zapclaw_backend`, the name Docker Swarm and Easypanel give a service.
+
 ## 1.0.2
 
 - The registry entry (`server.json`) carries the ZapClaw icon, in 96 by 96 and 1000 by 1000 PNG, for clients and directories that show one.
