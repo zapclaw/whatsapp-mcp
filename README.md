@@ -38,6 +38,10 @@ The server also offers one resource with the messaging rules and two prompts (re
 
 Every snippet below uses the major pin `@2`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@2.0.4`.
 
+### claude.ai and Claude Desktop (connector directory)
+
+ZapClaw is listed in Claude's connector directory: open https://claude.ai/directory/zapclaw, choose Add, then sign in to ZapClaw, pick the client and approve. No key to copy; see [Sign in with OAuth](#sign-in-with-oauth) for what you approve.
+
 ### Claude Code (stdio)
 
 ```
@@ -123,7 +127,7 @@ Version 2 adds sign in with OAuth to the remote endpoint `https://mcp.zapclaw.ap
 
 | Client | Setup |
 |---|---|
-| claude.ai and Claude Desktop | Settings, Connectors, Add custom connector, `https://mcp.zapclaw.app/mcp`, then sign in to ZapClaw and pick the client. |
+| claude.ai and Claude Desktop | Add ZapClaw from the connector directory at https://claude.ai/directory/zapclaw, or Settings, Connectors, Add custom connector, `https://mcp.zapclaw.app/mcp`; then sign in to ZapClaw and pick the client. |
 | Claude Code | `claude mcp add --transport http zapclaw https://mcp.zapclaw.app/mcp`, then `/mcp` to sign in. |
 | ChatGPT | Add a custom MCP server with the URL `https://mcp.zapclaw.app/mcp` and choose OAuth. |
 | Cursor | `"url": "https://mcp.zapclaw.app/mcp"` with OAuth, and no `headers` entry. |
