@@ -1,0 +1,65 @@
+name: scheduled-free-trial-release
+
+# One time release of the free trial texts (branch release/free-trial) on
+# 2026-12-26 at 00:00 Brasilia time (03:00 UTC), the instant ZapClaw's free
+# trial of 2,000 messages replaces the monthly Free plan; a second try at
+# 06:00 Brasilia in case the first run is dropped. GitHub runs schedules from
+# the default branch, so this file lives on main. It merges the branch into
+# main and pushes; it does nothing on any other day, and nothing once the
+# branch is already in main. Delete this file after the release.
+
+on:
+  schedule:
+    - cron: "0 3 26 12 *"
+    - cron: "0 9 26 12 *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run on a day other than 2026-12-26"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scheduled-free-trial-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Only on 2026-12-26 in Brasilia
+        id: day
+        run: |
+          today="$(TZ=America/Sao_Paulo date +%F)"
+          if [ "$today" = "2026-12-26" ] || [ "${{ inputs.force }}" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Today is $today in Brasilia: nothing to do."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out main
+        if: steps.day.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge release/free-trial into main and push
+        if: steps.day.outputs.run == 'true'
+        run: |
+          git fetch origin release/free-trial
+          if git merge-base --is-ancestor origin/release/free-trial HEAD; then
+            echo "release/free-trial is already in main: nothing to do."
+            exit 0
+          fi
+          # The repository owner's identity, from the latest human commit on main.
+          author="$(git log --format='%an|%ae' | grep -v -i -E 'bot|claude|anthropic' | head -n 1)"
+          git config user.name "${author%%|*}"
+          git config user.email "${author##*|}"
+          git merge --no-ff origin/release/free-trial -m "docs: publish the free trial texts of 2026-12-26"
+          git push origin HEAD:main
