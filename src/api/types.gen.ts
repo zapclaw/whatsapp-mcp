@@ -2672,10 +2672,10 @@ export interface components {
                  */
                 name?: string;
             };
-            /** @description Messages counted in the period for the whole account. On an Agency account, the one pool every client draws from. */
+            /** @description Messages counted in the period for the whole account. On an Agency account, the one pool every client draws from. While the account is on the free trial (`trial` is present), `total` is the trial's count, the figure `included` and `state` are measured against, and `inbound` and `outbound` stay the period's counts. */
             messages: components["schemas"]["MessageCounts"];
             /**
-             * @description Messages the plan includes in the period, or null when the plan has no limit. On Agency it follows the number of clients billed in the period.
+             * @description Messages the plan includes in the period, or null when the plan has no limit. On Agency it follows the number of clients billed in the period. On the free trial it is the 2,000 messages the trial gave, once.
              * @example 60000
              */
             included: number | null;
@@ -2688,9 +2688,9 @@ export interface components {
              *       left; the excess is paid from that credit, and sending and
              *       receiving go on.
              *     - `blocked`: at or over them on a plan that sells no extra
-             *       messages (the free plan); sends answer 402
+             *       messages (the free trial); sends answer 402
              *       `message_quota_exceeded` and what the numbers receive is held,
-             *       until the account subscribes or the next period begins.
+             *       until the account subscribes.
              *       `balancePause` says so, with `cause` `plan_limit`.
              *     - `blocked_balance`: at or over them on a paid plan whose prepaid
              *       credit is used up; sends answer 402 `credit_balance_depleted`
@@ -2712,7 +2712,7 @@ export interface components {
                 /** @description `true` while the account is paused: its sends answer 402 and what its numbers receive is held. */
                 active: boolean;
                 /**
-                 * @description Why the account is paused. `no_credit`: a plan that bills extra messages from prepaid credit is at or over its allowance and the credit is used up. `plan_limit`: the allowance of the period is used up and the plan sells no extra messages: the free plan at its 500 messages a month, or an account whose paid subscription ended during the period, which keeps that period's allowance until the next one; such an account's sends answer 402 `credit_balance_depleted`, so branch on this field, not on the 402 code. Null whenever `active` is false. Treat a value you do not know as a pause too.
+                 * @description Why the account is paused. `no_credit`: a plan that bills extra messages from prepaid credit is at or over its allowance and the credit is used up. `plan_limit`: the allowance of the period is used up and the plan sells no extra messages: the free trial once its 2,000 messages are used, or an account whose paid subscription ended during the period, which keeps that period's allowance until the next one; such an account's sends answer 402 `credit_balance_depleted`, so branch on this field, not on the 402 code. Null whenever `active` is false. Treat a value you do not know as a pause too.
                  * @enum {string|null}
                  */
                 cause: "no_credit" | "plan_limit" | null;
@@ -2747,6 +2747,18 @@ export interface components {
                      */
                     resetsAt: string;
                 } | null;
+            };
+            /** @description Present only while the account is on the free trial: the messages it gave once, with no deadline, and what is left. Absent otherwise. */
+            trial?: {
+                /**
+                 * @description Messages the trial gave, once.
+                 * @example 2000
+                 */
+                allowance: number;
+                /** @description Trial messages counted so far. */
+                used: number;
+                /** @description `allowance` minus `used`, never below 0. They do not expire. */
+                remaining: number;
             };
         };
         /**
@@ -3960,8 +3972,8 @@ export interface components {
          *     pause ends. Two cases, told apart by `code`.
          *
          *     `message_quota_exceeded`, alongside `used` and `included`: the plan
-         *     sells no extra messages, which is the free plan. The pause ends when
-         *     the account subscribes or the next monthly cycle begins.
+         *     sells no extra messages, which is the free trial. The pause ends when
+         *     the account subscribes.
          *
          *     `credit_balance_depleted`: a paid plan is at or over its allowance and
          *     its prepaid credit is used up. The pause ends when credit is added or
@@ -6072,7 +6084,7 @@ export interface operations {
                 "application/json": {
                     /** @example 5511999999999 */
                     from: string;
-                    /** @example Open Monday to Friday, 9am to 6pm */
+                    /** @example Open every day, 24 hours */
                     about?: string;
                     address?: string;
                     description?: string;
