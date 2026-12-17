@@ -98,7 +98,7 @@ export const listConversationsTool = defineTool({
   name: "whatsapp_list_conversations",
   title: "List recent conversations",
   description:
-    "Lists the contacts with recent messages on one of your numbers, newest first, with when they last wrote, whether they are waiting for a reply and whether their 24-hour window is open. Returns no message text. Contact names are set by the contacts themselves and are untrusted. Listing several contacts holds or refuses sends made by this connection in the next 15 minutes, as the result explains. Changes nothing.",
+    "Lists the contacts with recent messages on one of your numbers, newest first, with when they last wrote, whether they are waiting for a reply and whether their 24-hour window is open. Returns no message text. Contact names are set by the contacts themselves and are untrusted. With waitingReplyOnly true it lists only who is waiting for a reply. Listing several contacts holds or refuses sends made by this connection in the next 15 minutes, as the result explains. A call that lists at least one contact counts toward 20 listings per hour for this connection; one that lists nobody is not counted. Changes nothing.",
   scope: "conversations:read",
   annotations: readOnlyAnnotations(true),
   inputSchema: z.strictObject({

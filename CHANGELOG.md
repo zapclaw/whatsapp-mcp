@@ -2,6 +2,13 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 2.0.5
+
+Says how an agent finds who is waiting for a reply. What the tools accept and do does not change; a client reads the new texts when it lists the tools again.
+
+- `whatsapp_list_conversations` states in its description what `waitingReplyOnly` lists and how the listing limit counts: a call that lists at least one contact counts toward 20 listings per hour for the connection, and one that lists nobody is not counted.
+- The server instructions say that ZapClaw does not push new messages to the server and name the tool that shows who is waiting for a reply.
+
 ## 2.0.4
 
 Gives the connector an icon that reads well on light and dark themes. What the tools accept and do does not change.
