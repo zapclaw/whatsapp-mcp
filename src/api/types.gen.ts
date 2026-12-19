@@ -282,6 +282,18 @@ export interface paths {
          *     are gone from every page after it. A message stored while the
          *     organization kept no content (0) is listed for 7 days with `content`
          *     null and `contentStored` false.
+         *
+         *     Reading new messages without a webhook: a system with no public
+         *     address calls this operation every 60 seconds, never under 30, with
+         *     `direction=inbound`, `limit=100` and `since` set to the `sentAt` of
+         *     the newest message it already handled minus 2 minutes (the current
+         *     time on the first call), skips every `id` it already handled and
+         *     follows `nextCursor` until it is null. On 429 it waits the seconds of
+         *     the `Retry-After` header. Once an hour it runs one round 24 hours
+         *     back, never from before its first call, because a message that
+         *     reaches ZapClaw late keeps the time WhatsApp gave it. Without `since`
+         *     every round downloads the same page again. See
+         *     https://zapclaw.app/docs.html#polling
          */
         get: operations["listMessages"];
         put?: never;
@@ -2415,7 +2427,7 @@ export interface components {
             qualityRating?: string;
             /** @example active */
             status?: string;
-            /** @description The number's open account problems, oldest first, and an empty array when it has none. A problem is a Meta refusal that only the number's owner can fix at Meta, learned from the sends Meta refused with one of nine codes, at once or later in a failed message.status (code 10's SEND_PERMISSION_DENIED only at once, since a status carries no subcode, or from Meta refusing the Coexistence sync of a connect with code 10), from the API, the dashboard or the Chatwoot compatible routes. It is kept per kind of message, and per country for COUNTRY_RESTRICTED. It closes only on evidence: a message of the same kind, created after the last refusal, that Meta reports delivered or read (to that country for COUNTRY_RESTRICTED), or, for ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only, a health read whose overall status is AVAILABLE. A 201 never closes one. The organization's owner is emailed once per problem, until it closes and opens again. An empty array does not mean Meta will accept the next send. See https://zapclaw.app/docs.html#account-problems. */
+            /** @description The number's open account problems, oldest first, and an empty array when it has none. A problem is a Meta refusal that only the number's owner can fix at Meta, learned from the sends Meta refused with one of nine codes, at once or later in a failed message.status (code 10's SEND_PERMISSION_DENIED only at once, since a status carries no subcode, or from Meta refusing the Coexistence sync of a connect with code 10), from the API, the dashboard or the Chatwoot compatible routes. It is kept per kind of message, and per country for COUNTRY_RESTRICTED. It closes only on evidence: a message of the same kind, created after the last refusal, that Meta reports delivered or read (to that country for COUNTRY_RESTRICTED), or, for ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only, a health read in which the part that showed the cause no longer reports it, whatever the overall status. BUSINESS_PAYMENT_ISSUE also closes when a read no longer shows Meta's payment code 141006 after one that did, ACCOUNT_LOCKED and POLICY_BLOCKED when Meta reinstates the account, and TEMPLATE_CLASSIFICATION_LIMITED when Meta ends its limit on Utility messages. A 201 never closes one. The organization's owner is emailed once per problem, until it closes and opens again. An empty array does not mean Meta will accept the next send. See https://zapclaw.app/docs.html#account-problems. */
             accountProblems?: components["schemas"]["AccountProblem"][];
             /** @description Meta's last health status read of the number, null until a read succeeds. ZapClaw reads it every 12 hours, and soon after a new account problem, at most once an hour per number; a read that fails leaves the last one in place. See https://zapclaw.app/docs.html#number-health. */
             health?: components["schemas"]["NumberHealth"] | null;
@@ -2818,6 +2830,7 @@ export interface components {
          *       "status": "failed",
          *       "isRedelivery": false,
          *       "contentStored": true,
+         *       "resentOk": false,
          *       "createdAt": "2026-10-20T13:02:11.000Z",
          *       "integrationMode": "native",
          *       "reason": "no_answer",
@@ -2852,6 +2865,8 @@ export interface components {
              * @enum {string|null}
              */
             reason?: "http_4xx" | "http_5xx" | "no_answer" | "refused" | "zapclaw" | "discarded" | null;
+            /** @description `true` on a failed delivery whose resend was delivered, so the event reached your endpoint after all; `false` on every other delivery. The bulk resend skips it, as it skips any delivery that already has a resend. */
+            resentOk?: boolean;
             failureCode?: components["schemas"]["WebhookFailureCode"];
             failureRawCode?: components["schemas"]["WebhookFailureRawCode"];
         };
@@ -2952,7 +2967,7 @@ export interface components {
         };
         /** @description One of the two. `ids` wins when it is a non-empty array; `status` is read only when `ids` is absent or empty. */
         RedeliverRequest: {
-            /** @description Delivery ids to resend. Entries that are not delivery ids are dropped. */
+            /** @description Delivery ids to resend, at most 500. Entries that are not delivery ids are dropped. */
             ids?: string[];
             /**
              * @description Resend the deliveries in this state.
@@ -6616,7 +6631,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Neither a non-empty `ids` nor a valid `status`, or no body ("Provide ids[] or a valid status"), or `ids` without one valid delivery id ("ids must be valid delivery ids"). */
+            /** @description Neither a non-empty `ids` nor a valid `status`, or no body ("Provide ids[] or a valid status"), or `ids` without one valid delivery id ("ids must be valid delivery ids"), or more than 500 `ids` (code `ids_too_many`, "ids must have at most 500 items"). */
             400: {
                 headers: {
                     [name: string]: unknown;

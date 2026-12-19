@@ -866,6 +866,18 @@ paths:
         are gone from every page after it. A message stored while the
         organization kept no content (0) is listed for 7 days with `content`
         null and `contentStored` false.
+
+        Reading new messages without a webhook: a system with no public
+        address calls this operation every 60 seconds, never under 30, with
+        `direction=inbound`, `limit=100` and `since` set to the `sentAt` of
+        the newest message it already handled minus 2 minutes (the current
+        time on the first call), skips every `id` it already handled and
+        follows `nextCursor` until it is null. On 429 it waits the seconds of
+        the `Retry-After` header. Once an hour it runs one round 24 hours
+        back, never from before its first call, because a message that
+        reaches ZapClaw late keeps the time WhatsApp gave it. Without `since`
+        every round downloads the same page again. See
+        https://zapclaw.app/docs.html#polling
       parameters:
         - $ref: "#/components/parameters/MessageFrom"
         - $ref: "#/components/parameters/MessageLimit"
@@ -2682,7 +2694,8 @@ paths:
           description: >
             Neither a non-empty `ids` nor a valid `status`, or no body
             ("Provide ids[] or a valid status"), or `ids` without one valid
-            delivery id ("ids must be valid delivery ids").
+            delivery id ("ids must be valid delivery ids"), or more than 500
+            `ids` (code `ids_too_many`, "ids must have at most 500 items").
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -5384,8 +5397,12 @@ components:
             the same kind, created after the last refusal, that Meta reports
             delivered or read (to that country for COUNTRY_RESTRICTED), or, for
             ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only,
-            a health read whose overall status is AVAILABLE. A 201 never closes
-            one. The organization's owner is emailed once per problem, until it
+            a health read in which the part that showed the cause no longer
+            reports it, whatever the overall status. BUSINESS_PAYMENT_ISSUE also
+            closes when a read no longer shows Meta's payment code 141006 after
+            one that did, ACCOUNT_LOCKED and POLICY_BLOCKED when Meta reinstates
+            the account, and TEMPLATE_CLASSIFICATION_LIMITED when Meta ends its
+            limit on Utility messages. A 201 never closes one. The organization's owner is emailed once per problem, until it
             closes and opens again. An empty array does not mean Meta will
             accept the next send. See
             https://zapclaw.app/docs.html#account-problems.
@@ -5965,6 +5982,13 @@ components:
 
                 A failed attempt answered with a status outside 4xx and 5xx,
                 such as a redirect with no address to follow, carries null.
+            resentOk:
+              type: boolean
+              description: >
+                `true` on a failed delivery whose resend was delivered, so the
+                event reached your endpoint after all; `false` on every other
+                delivery. The bulk resend skips it, as it skips any delivery
+                that already has a resend.
             failureCode: { $ref: "#/components/schemas/WebhookFailureCode" }
             failureRawCode: { $ref: "#/components/schemas/WebhookFailureRawCode" }
       example:
@@ -5975,6 +5999,7 @@ components:
         status: failed
         isRedelivery: false
         contentStored: true
+        resentOk: false
         createdAt: "2026-10-20T13:02:11.000Z"
         integrationMode: native
         reason: no_answer
@@ -6161,7 +6186,7 @@ components:
         ids:
           type: array
           items: { type: string, format: uuid }
-          description: Delivery ids to resend. Entries that are not delivery ids are dropped.
+          description: Delivery ids to resend, at most 500. Entries that are not delivery ids are dropped.
         status:
           type: string
           enum: [pending, success, failed, retrying]
