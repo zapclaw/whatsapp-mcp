@@ -309,10 +309,17 @@ const TENANT_CHECKS: Readonly<Record<string, (body: Record<string, unknown>, ten
   },
   whatsapp_read_conversation: (body, tenant, other) => {
     expect(record(body["contact"])["id"]).toBe(tenant.contact);
-    const messages = body["messages"] as { text: { untrusted: boolean; value: string | null }; direction: string }[];
+    const messages = body["messages"] as {
+      text: { untrusted: boolean; value: string | null };
+      direction: string;
+      contentStored?: boolean;
+    }[];
     const inbound = messages.find((m) => m.direction === "inbound");
     // Text written by the contact is marked untrusted.
     expect(inbound?.text.untrusted).toBe(true);
+    // The message whose content was not kept is marked, and the result says why its text is missing.
+    expect(messages.map((m) => m.contentStored)).toEqual([false, undefined, undefined, undefined]);
+    expect(body["contentNotice"]).toContain("Message retention");
     expect(JSON.stringify(body)).not.toContain(other.orderNumber);
   },
 };

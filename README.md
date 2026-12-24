@@ -34,9 +34,11 @@ The server registers eleven tools, always in this order.
 
 The server also offers one resource with the messaging rules and two prompts (reply to a contact, follow up with a template). Which tools a connection can use depends on the scopes of its key.
 
+The conversation tools read what ZapClaw stores. When the organization keeps no message content (Message retention, under Privacy and contracts at https://app.zapclaw.app/settings), a message comes with `contentStored: false` and no text, and the result says why.
+
 ## Setup
 
-Every snippet below uses the major pin `@2`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@2.0.5`.
+Every snippet below uses the major pin `@2`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@2.1.0`.
 
 ### claude.ai and Claude Desktop (connector directory)
 

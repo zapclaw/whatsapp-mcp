@@ -2,6 +2,14 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 2.1.0
+
+Says why a message comes without its text when the organization keeps no message content in ZapClaw. A conversation whose content is kept answers as before.
+
+- `whatsapp_read_conversation` marks a message with `contentStored: false` when its text and caption were not kept, or are no longer kept, under the message retention the organization chose. The result then opens with `contentNotice`, right after `notice`: the reason, and where an owner or admin changes it. Until now such a message looked like one that never had text.
+- Both fields are sent only when they apply. A client that checks results against a tool list it read before this version can refuse such a result until it lists the tools again.
+- `whatsapp_list_conversations` says in its description that `whatsapp_read_conversation` returns the messages, because the list carries no message text.
+
 ## 2.0.5
 
 Says how an agent finds who is waiting for a reply. What the tools accept and do does not change; a client reads the new texts when it lists the tools again.

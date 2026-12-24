@@ -1107,7 +1107,7 @@ export interface paths {
         };
         /**
          * List recent conversations
-         * @description Lists the contacts with messages on one number in the last 30 days, newest first, with no message text. Profile names come wrapped as untrusted, capped at 60 characters. Every listed contact is recorded as an exposure of the key (and of its X-ZapClaw-Run), so sends from this key to other contacts are held or refused for 15 minutes; exposure.sendsHeldUntil says until when. Messages held while the account is paused at its allowance are left out. Needs conversations:read; at most 20 calls per hour per key (429 CAP_REACHED).
+         * @description Lists the contacts with messages on one number in the last 30 days, newest first, with no message text: the answer opens with a fixed notice that says so and names the route that reads the messages (readConversation). Profile names come wrapped as untrusted, capped at 60 characters. Every listed contact is recorded as an exposure of the key (and of its X-ZapClaw-Run), so sends from this key to other contacts are held or refused for 15 minutes; exposure.sendsHeldUntil says until when. Messages held while the account is paused at its allowance are left out. Needs conversations:read; at most 20 calls per hour per key (429 CAP_REACHED).
          */
         get: operations["listConversations"];
         put?: never;
@@ -1127,7 +1127,7 @@ export interface paths {
         };
         /**
          * Read a conversation
-         * @description Returns the latest messages between one number and one contact, both directions, oldest first within the page. Text and captions written by the contact come in fields with untrusted true, capped at 1,000 characters per message and 12,000 per page (truncated says when a text was cut). Messages the business typed in the WhatsApp Business app carry sentBy whatsapp_app. Media is described, never downloaded. The call records an exposure to this contact with the returned message ids and counts toward the read caps (429 CAP_REACHED). The contact gets no read receipt. Messages held while the account is paused at its allowance are left out. Needs conversations:read. A cursor issued for another client or another contact answers 404.
+         * @description Returns the latest messages between one number and one contact, both directions, oldest first within the page. Text and captions written by the contact come in fields with untrusted true, capped at 1,000 characters per message and 12,000 per page (truncated says when a text was cut). A message whose content the organization does not keep, or no longer keeps, has contentStored false and no text. Messages the business typed in the WhatsApp Business app carry sentBy whatsapp_app. Media is described, never downloaded. The call records an exposure to this contact with the returned message ids and counts toward the read caps (429 CAP_REACHED). The contact gets no read receipt. Messages held while the account is paused at its allowance are left out. Needs conversations:read. A cursor issued for another client or another contact answers 404.
          */
         get: operations["readConversation"];
         put?: never;
@@ -3399,6 +3399,8 @@ export interface components {
             humanActiveUntil: string | null;
         };
         ConversationList: {
+            /** @enum {string} */
+            notice: "This list never carries message text. To read the messages of a contact, call GET /api/v1/send/conversations/{contact}/messages with the same from.";
             conversations: components["schemas"]["ConversationItem"][];
             nextCursor: string | null;
             exposure: {
@@ -3426,6 +3428,8 @@ export interface components {
                 kind: string;
                 caption: components["schemas"]["UntrustedText"];
             } | null;
+            /** @description False for a message whose content is not stored: it arrived while the organization kept no message content (message retention 0), its day was over (message retention 1), or the owner applied either to what was already stored. The value of its text and of its caption is null then. True for every other message, one that never had text included. */
+            contentStored: boolean;
             templateName: string | null;
             /** @enum {string|null} */
             status: "sent" | "delivered" | "read" | "failed" | "indeterminate" | null;

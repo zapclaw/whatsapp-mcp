@@ -5,6 +5,7 @@
   "status": 200,
   "description": "Two contacts listed, one known by a BSUID; both became exposures.",
   "body": {
+    "notice": "This list never carries message text. To read the messages of a contact, call GET /api/v1/send/conversations/{contact}/messages with the same from.",
     "conversations": [
       {
         "contact": "15550100042",
