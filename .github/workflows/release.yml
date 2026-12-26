@@ -9,9 +9,10 @@ name: release
 #   publish-npm     npm trusted publishing (OIDC, environment npm, provenance); no npm token.
 #   github-release  the GitHub release with zapclaw-whatsapp.mcpb attached.
 #   image           ghcr.io/zapclaw/whatsapp-mcp:<version>, then :latest.
-#   deploy          the Easypanel deploy webhook and the /healthz version check, only when the
-#                   secret EASYPANEL_DEPLOY_URL exists (it does not on the first release, since
-#                   the service is created from the first image).
+#   deploy          names the image of this version, by digest, in the Easypanel service, then the
+#                   deploy webhook and the /healthz version check, only when the secret
+#                   EASYPANEL_DEPLOY_URL exists (it does not on the first release, since the
+#                   service is created from the first image).
 #
 # Every publishing step first asks whether its version is already there and skips when it is,
 # so rerunning the workflow after a partial failure finishes what is missing and never
@@ -329,6 +330,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     env:
       VERSION: ${{ needs.build.outputs.version }}
     steps:
@@ -425,8 +428,8 @@ jobs:
           else
             docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
           fi
-          # Easypanel pulls :latest, so the deploy waits until the registry serves this digest
-          # there (a pull in the same second once got the previous manifest).
+          # The registry can serve the previous manifest at :latest for a moment after the move, so
+          # the job ends only once whoever pulls :latest gets this version.
           for attempt in $(seq 1 20); do
             live=$(digest_of "$IMAGE:latest")
             if [ "$live" = "$DIGEST" ]; then
@@ -449,6 +452,8 @@ jobs:
     if: needs.build.outputs.latest == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Holds the token of the panel, for v* tags only.
+    environment: zapclaw-deploy
     permissions:
       contents: read
     env:
@@ -497,6 +502,34 @@ jobs:
             echo "::notice::A higher stable tag exists now, so $VERSION does not move latest."
           fi
           cat "$RUNNER_TEMP/live.txt" >> "$GITHUB_OUTPUT"
+
+      # The deploy runs the image the service names, so this version is named there first, by its
+      # digest: a tag could still show the previous build, or move later. The image is public, so
+      # the panel needs no login for it. The answer can hold the settings of the service, so only
+      # its status code is read, and anything but 200 stops the job before the deploy.
+      - name: Point the service at this version
+        if: steps.gate.outputs.enabled == 'true' && steps.live.outputs.latest == 'true'
+        env:
+          EASYPANEL_DEPLOY_URL: ${{ secrets.EASYPANEL_DEPLOY_URL }}
+          ZC_CI_HEADER: ${{ secrets.ZC_CI_HEADER }}
+          ZC_PANEL_TOKEN: ${{ secrets.ZC_PANEL_TOKEN }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::The image job gave no digest, so nothing was deployed."
+            exit 1
+          fi
+          code=$(printf '{"projectName":"zapclaw","serviceName":"zapclaw-mcp","image":"%s"}' "$IMAGE@$DIGEST" \
+            | curl -fs --retry 4 --retry-all-errors --retry-delay 15 --max-time 30 -o /dev/null -w '%{http_code}' \
+                -H @<(printf 'X-ZC-CI: %s\nAuthorization: Bearer %s\n' "$ZC_CI_HEADER" "$ZC_PANEL_TOKEN") \
+                -H 'Content-Type: application/json' --data-binary @- \
+                "${EASYPANEL_DEPLOY_URL%%/api/deploy/*}/api/updateAppSourceImage") || true
+          if [ "$code" != "200" ]; then
+            echo "::error::The panel did not take the image of $VERSION (last answer: $code), so nothing was deployed."
+            exit 1
+          fi
+          echo "The service now names $IMAGE@$DIGEST."
 
       # The webhook sometimes takes minutes to answer; the health check below decides whether
       # the deploy landed, so a failed trigger only warns. Only the status code is printed.
