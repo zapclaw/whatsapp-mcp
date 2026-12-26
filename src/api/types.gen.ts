@@ -278,10 +278,22 @@ export interface paths {
          *     them.
          *
          *     Retention: messages are kept for the organization's message retention,
-         *     90 days by default, configurable to 30, 7 or 0 (no content kept), and
-         *     are gone from every page after it. A message stored while the
-         *     organization kept no content (0) is listed for 7 days with `content`
-         *     null and `contentStored` false.
+         *     90 days by default, configurable to 30, 7, 1 or 0 (no content kept), and
+         *     are gone from every page after it. With 1 or 0 a message is listed for
+         *     7 days, and once its content is not kept (from the start with 0, after
+         *     a day with 1) `content` is null and `contentStored` false.
+         *
+         *     Reading new messages without a webhook: a system with no public
+         *     address calls this operation every 60 seconds, never under 30, with
+         *     `direction=inbound`, `limit=100` and `since` set to the `sentAt` of
+         *     the newest message it already handled minus 2 minutes (the current
+         *     time on the first call), skips every `id` it already handled and
+         *     follows `nextCursor` until it is null. On 429 it waits the seconds of
+         *     the `Retry-After` header. Once an hour it runs one round 24 hours
+         *     back, never from before its first call, because a message that
+         *     reaches ZapClaw late keeps the time WhatsApp gave it. Without `since`
+         *     every round downloads the same page again. See
+         *     https://zapclaw.app/docs.html#polling
          */
         get: operations["listMessages"];
         put?: never;
@@ -316,14 +328,14 @@ export interface paths {
          *     `EXPORT_TOO_MANY_ROWS`, so narrow `since` and `until` and export in
          *     parts. Every refusal comes before the file starts and is JSON.
          *     Messages are kept for the organization's message retention, 90 days by
-         *     default, configurable to 30, 7 or 0 (no content kept), so older ones
+         *     default, configurable to 30, 7, 1 or 0 (no content kept), so older ones
          *     cannot be exported.
          *
          *     File: UTF-8 with a byte order mark, comma delimiter, CRLF line ends,
          *     RFC 4180 quoting. The header row is
          *     `id,direction,to,contactUserId,type,templateName,content,wamid,status,errorMessage,metaErrorCode,errorCode,errorAction,sentAt,createdAt`,
          *     the JSON field names of the Message schema, without `contentStored`: a
-         *     message stored without its content (retention 0) has an empty
+         *     message whose content is not kept (retention 0 or 1) has an empty
          *     `content` cell. An empty cell is a null;
          *     timestamps are ISO 8601 in UTC with milliseconds. Formula protection:
          *     a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return
@@ -366,7 +378,7 @@ export interface paths {
         };
         /**
          * Get a single message
-         * @description Looks up a single message by its ZapClaw id. Answers 404 for a message held while the account is paused at its allowance and not released, and for a message deleted at the end of the organization's message retention. A message stored without its content (retention 0) answers `content` null and `contentStored` false.
+         * @description Looks up a single message by its ZapClaw id. Answers 404 for a message held while the account is paused at its allowance and not released, and for a message deleted at the end of the organization's message retention. A message whose content is not kept (retention 0, or 1 after its day) answers `content` null and `contentStored` false.
          */
         get: operations["getMessage"];
         put?: never;
@@ -391,9 +403,13 @@ export interface paths {
          * Read the WhatsApp Business app address book
          * @description Lists the contacts of the WhatsApp Business app address book that
          *     ZapClaw stores for a number, with the name saved in the app, ordered
-         *     by `updated_at` and then `phone`. Use it for the first fill of a mirror
-         *     and to catch up after downtime; the `address_book.updated` webhook event
-         *     (opt-in, the `address_book` event) carries the changes after that.
+         *     by `updated_at` and then `phone`, or `user_id` where there is no phone.
+         *     Use it for the first fill of a mirror and to catch up after downtime;
+         *     the `address_book.updated` webhook event (opt-in, the `address_book`
+         *     event) carries the changes after that.
+         *
+         *     Meta can leave out the phone number of a person who adopted a username:
+         *     `phone` is then null, and `user_id` (the BSUID) identifies the contact.
          *
          *     Called with a standard API key, or with an admin key (zc_admin_) and the
          *     X-Client-Id header, which needs the permission `messages:read`. An AI
@@ -455,9 +471,9 @@ export interface paths {
          * Download received media
          * @description Downloads the bytes of media received on an inbound WhatsApp message. The response is the raw file streamed with the correct `Content-Type`. Use the `media_url` provided in the `message.received` webhook payload, which points at this endpoint.
          *
-         *     Retry policy: treat `404` as temporary and `410` as final; on `429` and `503` wait the seconds in `Retry-After`. When Meta sent an error code, a 410, 429, 502 or 503 carries it in `meta_code`, plus the `code` and `action` of its row under https://zapclaw.app/docs.html#meta-errors when Meta refused the call and the row has them; a 410 with `code: ACCESS_TOKEN_INVALID` is the number's access token, not media that aged out. Media stays downloadable for as long as Meta keeps it (about 30 days), including after the message itself was deleted at the end of the organization's message retention (90 days by default, configurable to 30, 7 or 0).
+         *     Retry policy: treat `404` as temporary and `410` as final; on `429` and `503` wait the seconds in `Retry-After`. When Meta sent an error code, a 410, 429, 502 or 503 carries it in `meta_code`, plus the `code` and `action` of its row under https://zapclaw.app/docs.html#meta-errors when Meta refused the call and the row has them; a 410 with `code: ACCESS_TOKEN_INVALID` is the number's access token, not media that aged out. Media stays downloadable for as long as Meta keeps it (about 30 days), including after the message itself was deleted at the end of the organization's message retention (90 days by default, configurable to 30, 7, 1 or 0).
          *
-         *     Documents download as attachments with `Content-Disposition` per RFC 6266: `filename` holds an ASCII fallback and `filename*` the exact name, UTF-8 encoded. Other media types are served `inline`. The name comes from the stored message, so a document whose message is gone, or was stored without its content (retention 0), is served `inline` with no name.
+         *     Documents download as attachments with `Content-Disposition` per RFC 6266: `filename` holds an ASCII fallback and `filename*` the exact name, UTF-8 encoded. Other media types are served `inline`. The name comes from the stored message, so a document whose message is gone, or whose content is not kept (retention 0 or 1), is served `inline` with no name.
          */
         get: operations["downloadMedia"];
         put?: never;
@@ -703,7 +719,7 @@ export interface paths {
         head?: never;
         /**
          * Update the business profile
-         * @description Updates the business profile text fields. Provide at least one field beyond `from`.
+         * @description Updates the business profile text fields. Provide at least one field beyond `from`. On a Coexistence number (one that also uses the WhatsApp Business app) Meta does not let the Cloud API change the profile: the answer is `400` with `code` `PROFILE_MANAGED_IN_APP`, `meta_code` 200 and an `action` that says to change it in the WhatsApp Business app.
          */
         patch: operations["updateProfile"];
         trace?: never;
@@ -945,10 +961,11 @@ export interface paths {
          *     `Authorization: Bearer` is read as a dashboard session and answers 401,
          *     and `?access_token=` is not read. An `X-Tenant-Id` header is ignored.
          *     Deliveries are kept for the organization's message retention, 90 days
-         *     by default, configurable to 30, 7 or 0 (no content kept). With 0, a
-         *     delivery keeps its payload only until it is delivered, and every
+         *     by default, configurable to 30, 7, 1 or 0 (no content kept). With 0, a
+         *     delivery keeps its payload only until it is delivered; with 1, a
+         *     delivered one keeps it for a day. With either, every
          *     delivery, delivered or not, is deleted 7 days after its event was
-         *     recorded; a delivered one is listed with `contentStored: false`. A
+         *     recorded; one with no payload left has `contentStored: false`. A
          *     resend keeps the expiry of the delivery it copies. A message held
          *     while the account is paused at its allowance is not a delivery yet,
          *     so it is listed only once it is released. Each
@@ -991,7 +1008,7 @@ export interface paths {
          *     any resend. Skips
          *     deliveries that already have a
          *     resend, deliveries that no longer hold their payload (`contentStored`
-         *     false: delivered while the organization kept no message content), and
+         *     false: delivered, and the content is not kept or no longer is), and
          *     deliveries of a webhook that is switched off or paused, so
          *     each call picks up where the last one stopped and a backlog of any size
          *     drains by calling again. A resend keeps the expiry of the delivery it
@@ -1021,7 +1038,7 @@ export interface paths {
         };
         /**
          * Get a webhook delivery
-         * @description One delivery with the body that was sent and what your endpoint answered. `payload` is null once a delivery was delivered while the organization kept no message content (message retention 0): then `contentStored` is false and `responseBody` is null too. The signing secret is never included. With an API key, `url` is only the scheme and host of the webhook URL, and in `responseBody`, whoever wrote it, every URL is cut to its own scheme and host (or `[url hidden]`), while the webhook URL's path, alone or with its query, and its pieces of 8 characters or more become `[path hidden]` where the text repeats them as they were posted; the dashboard reads both whole, and every other field is the same on both.
+         * @description One delivery with the body that was sent and what your endpoint answered. `payload` is null once an event was delivered and its content is not kept, or no longer is (message retention 0 or 1): then `contentStored` is false and `responseBody` is null too. The signing secret is never included. With an API key, `url` is only the scheme and host of the webhook URL, and in `responseBody`, whoever wrote it, every URL is cut to its own scheme and host (or `[url hidden]`), while the webhook URL's path, alone or with its query, and its pieces of 8 characters or more become `[path hidden]` where the text repeats them as they were posted; the dashboard reads both whole, and every other field is the same on both.
          */
         get: operations["getWebhookDelivery"];
         put?: never;
@@ -1127,7 +1144,7 @@ export interface paths {
         };
         /**
          * Read a conversation
-         * @description Returns the latest messages between one number and one contact, both directions, oldest first within the page. Text and captions written by the contact come in fields with untrusted true, capped at 1,000 characters per message and 12,000 per page (truncated says when a text was cut). A message whose content the organization does not keep, or no longer keeps, has contentStored false and no text. Messages the business typed in the WhatsApp Business app carry sentBy whatsapp_app. Media is described, never downloaded. The call records an exposure to this contact with the returned message ids and counts toward the read caps (429 CAP_REACHED). The contact gets no read receipt. Messages held while the account is paused at its allowance are left out. Needs conversations:read. A cursor issued for another client or another contact answers 404.
+         * @description Returns the latest messages between one number and one contact, both directions, oldest first within the page. Text and captions written by the contact come in fields with untrusted true, capped at 1,000 characters per message and 12,000 per page (truncated says when a text was cut). A payment card number or security code found in a text, whoever typed it, comes as [card ending in 1111 hidden by ZapClaw] or [card security code hidden by ZapClaw]; the dashboard, the webhooks and the reads of a standard key keep the message as it was written. A message whose content the organization does not keep, or no longer keeps, has contentStored false and no text. Messages the business typed in the WhatsApp Business app carry sentBy whatsapp_app. Media is described, never downloaded. The call records an exposure to this contact with the returned message ids and counts toward the read caps (429 CAP_REACHED). The contact gets no read receipt. Messages held while the account is paused at its allowance are left out. Needs conversations:read. A cursor issued for another client or another contact answers 404.
          */
         get: operations["readConversation"];
         put?: never;
@@ -2343,17 +2360,17 @@ export interface components {
             id?: string;
             /** @enum {string} */
             direction?: "inbound" | "outbound";
-            /** @description The contact's number: the recipient of an outbound message, the sender of an inbound one, as ZapClaw stores it. A Brazilian mobile comes without its 9th digit, whatever its area code: a send to `5511987654321` answers `551187654321`. ZapClaw still sends to Meta with the 9th digit, and both forms reach the same person. The `from` of a message.received webhook and the `recipient_id` of a message.status carry the number as Meta sends it, which keeps the 9th digit for some area codes, so match numbers by comparing them without it. See https://zapclaw.app/docs.html#brazil-ninth-digit. */
+            /** @description The contact's number: the recipient of an outbound message, the sender of an inbound one, as ZapClaw stores it. A Brazilian mobile whose 9th digit is followed by 1 to 5 comes with its 13 digits (`5511943210987`), here and everywhere else, also when the request wrote it without that digit and your number already knew the mobile. One whose 9th digit is followed by 6 to 9 comes without it, whatever its area code: a send to `5511987654321` answers `551187654321`. ZapClaw still sends to Meta with the 9th digit, and both forms reach the same person. The `from` of a message.received webhook and the `recipient_id` of a message.status carry the number as Meta sends it, which keeps the 9th digit for some area codes, so match these numbers by comparing them without it. See https://zapclaw.app/docs.html#brazil-ninth-digit. */
             to?: string;
             /** @description The contact's Business-Scoped User ID (BSUID) when Meta sent one, null otherwise. */
             contactUserId?: string | null;
             /** @example text */
             type?: string;
             templateName?: string | null;
-            /** @description What the message says. Null when it has no text (a template can have none) and when the organization kept no message content for it (`contentStored` false). In a send's own answer it is the content the request carried, whatever was stored. */
+            /** @description What the message says. Null when it has no text (a template can have none) and when the organization does not keep its content, or no longer does (`contentStored` false). In a send's own answer it is the content the request carried, whatever was stored. */
             content?: string | null;
             /**
-             * @description False for a message stored while the organization kept no message content (message retention 0), or whose content was deleted when the owner applied 0 to what was already stored: its `content` is null on every read. True for every other message. A send's own answer carries it too, with `content` still echoing the request.
+             * @description False for a message whose content is not stored: it arrived while the organization kept no message content (message retention 0), its day was over (message retention 1), or the owner applied either to what was already stored. Its `content` is null then, on every read. True for every other message. A send's own answer carries it too, with `content` still echoing the request.
              * @example true
              */
             contentStored?: boolean;
@@ -2371,7 +2388,7 @@ export interface components {
              */
             metaErrorCode?: number | null;
             /**
-             * @description The ZapClaw code of `metaErrorCode` when that code has an action under Error.code (the twenty-one common Meta refusals and ACCESS_TOKEN_INVALID), the same `code` a refused send answers with, except NUMBER_QUALITY_LIMITED (131048), which a send answers 429 without a code. Null otherwise. Worked out each time the message is read, so older messages carry it too.
+             * @description The ZapClaw code of `metaErrorCode` when that code has an action under Error.code (the twenty-two common Meta refusals and ACCESS_TOKEN_INVALID), the same `code` a refused send answers with, except NUMBER_QUALITY_LIMITED (131048), which a send answers 429 without a code. Null otherwise. Worked out each time the message is read, so older messages carry it too.
              * @example MESSAGE_UNDELIVERABLE
              */
             errorCode?: string | null;
@@ -2415,7 +2432,7 @@ export interface components {
             qualityRating?: string;
             /** @example active */
             status?: string;
-            /** @description The number's open account problems, oldest first, and an empty array when it has none. A problem is a Meta refusal that only the number's owner can fix at Meta, learned from the sends Meta refused with one of nine codes, at once or later in a failed message.status (code 10's SEND_PERMISSION_DENIED only at once, since a status carries no subcode, or from Meta refusing the Coexistence sync of a connect with code 10), from the API, the dashboard or the Chatwoot compatible routes. It is kept per kind of message, and per country for COUNTRY_RESTRICTED. It closes only on evidence: a message of the same kind, created after the last refusal, that Meta reports delivered or read (to that country for COUNTRY_RESTRICTED), or, for ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only, a health read whose overall status is AVAILABLE. A 201 never closes one. The organization's owner is emailed once per problem, until it closes and opens again. An empty array does not mean Meta will accept the next send. See https://zapclaw.app/docs.html#account-problems. */
+            /** @description The number's open account problems, oldest first, and an empty array when it has none. A problem is a Meta refusal that only the number's owner can fix at Meta, learned from the sends Meta refused with one of nine codes, at once or later in a failed message.status (code 10's SEND_PERMISSION_DENIED only at once, since a status carries no subcode, or from Meta refusing the Coexistence sync of a connect with code 10), from the API, the dashboard or the Chatwoot compatible routes. It is kept per kind of message, and per country for COUNTRY_RESTRICTED. It closes only on evidence: a message of the same kind, created after the last refusal, that Meta reports delivered or read (to that country for COUNTRY_RESTRICTED), or, for ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only, a health read in which the part that showed the cause no longer reports it, whatever the overall status. BUSINESS_PAYMENT_ISSUE also closes when a read no longer shows Meta's payment code 141006 after one that did, ACCOUNT_LOCKED and POLICY_BLOCKED when Meta reinstates the account, and TEMPLATE_CLASSIFICATION_LIMITED when Meta ends its limit on Utility messages. A 201 never closes one. The organization's owner is emailed once per problem, until it closes and opens again. An empty array does not mean Meta will accept the next send. See https://zapclaw.app/docs.html#account-problems. */
             accountProblems?: components["schemas"]["AccountProblem"][];
             /** @description Meta's last health status read of the number, null until a read succeeds. ZapClaw reads it every 12 hours, and soon after a new account problem, at most once an hour per number; a read that fails leaves the last one in place. See https://zapclaw.app/docs.html#number-health. */
             health?: components["schemas"]["NumberHealth"] | null;
@@ -2807,7 +2824,7 @@ export interface components {
             status?: "pending" | "success" | "failed" | "retrying";
             /** @description True for a resend, which carries X-ZapClaw-Redelivery. */
             isRedelivery?: boolean;
-            /** @description False once the delivery no longer holds its payload. Under a message retention of 0 (no content kept), a delivered event has its payload and your endpoint's answer cleared as soon as it is delivered, or when the owner applies 0 to what is already stored. Such a delivery cannot be resent. True for every other delivery. */
+            /** @description False once the delivery no longer holds its payload. Under a message retention of 0 (no content kept), a delivered event has its payload and your endpoint's answer cleared as soon as it is delivered; under 1, a day after the event was recorded; and when the owner applies either to what is already stored. Such a delivery cannot be resent. True for every other delivery. */
             contentStored?: boolean;
             /**
              * Format: date-time
@@ -2830,6 +2847,7 @@ export interface components {
          *       "status": "failed",
          *       "isRedelivery": false,
          *       "contentStored": true,
+         *       "resentOk": false,
          *       "createdAt": "2026-10-20T13:02:11.000Z",
          *       "integrationMode": "native",
          *       "reason": "no_answer",
@@ -2864,6 +2882,8 @@ export interface components {
              * @enum {string|null}
              */
             reason?: "http_4xx" | "http_5xx" | "no_answer" | "refused" | "zapclaw" | "discarded" | null;
+            /** @description `true` on a failed delivery whose resend was delivered, so the event reached your endpoint after all; `false` on every other delivery. The bulk resend skips it, as it skips any delivery that already has a resend. */
+            resentOk?: boolean;
             failureCode?: components["schemas"]["WebhookFailureCode"];
             failureRawCode?: components["schemas"]["WebhookFailureRawCode"];
         };
@@ -2950,7 +2970,7 @@ export interface components {
             reason?: "http_4xx" | "http_5xx" | "no_answer" | "refused" | "zapclaw" | "discarded" | null;
             failureCode?: components["schemas"]["WebhookFailureCode"];
             failureRawCode?: components["schemas"]["WebhookFailureRawCode"];
-            /** @description The body that was sent: the event for a native webhook (a message.received or message.echo that waited carries the optional `held` object), Meta's envelope for a meta.webhook delivery of a Chatwoot or Meta format destination. Null when `contentStored` is false: delivered while the organization kept no message content (message retention 0). */
+            /** @description The body that was sent: the event for a native webhook (a message.received or message.echo that waited carries the optional `held` object), Meta's envelope for a meta.webhook delivery of a Chatwoot or Meta format destination. Null when `contentStored` is false: delivered, and the content is not kept, or no longer is (message retention 0 or 1). */
             payload?: Record<string, never> | null;
             /** @description What your endpoint answered on the last attempt, cut at 2000 characters. Null when `contentStored` is false: the answer is cleared with the payload. With responseStatus null no HTTP answer came back, and the text is ZapClaw's own, such as `Request failed: ...`, which can quote the address it was posting to. An API key reads this text, whoever wrote it, with every URL in it cut to its scheme and host, or `[url hidden]` when it is not an http, https, ws, wss or ftp address, or does not parse. A URL runs up to whitespace, a double quote or an angle bracket. Where the text repeats a piece of the webhook URL saved now, as it was posted, a key reads `[path hidden]` instead. The path is such a piece at any length, alone or with its query: `Cannot POST /webhook/<id>` reads `Cannot POST [path hidden]`. From 8 characters, so are the rest of the path after any of its slashes, each of its segments, the query without its `?`, each `name=value` pair in it and each value, which is how some tools name a webhook. A piece counts only as a whole word: where it starts or ends with an ASCII letter or digit, or an underscore, the character next to it in the text must be none of those. So a segment of 8 characters or more that is a plain word, such as `webhooks`, reads `[path hidden]` wherever the text uses it on its own. These reach a key as sent: a shorter rest of the path, segment, query, pair or value; a repeat that runs on into an ASCII letter or digit, or an underscore; a repeat your endpoint rewrote (percent-decoded or HTML-escaped, say) or that the 2000 character limit cut short; and the path of a URL saved before. Any whole piece in them that still reads as posted is hidden all the same. The dashboard reads the text whole. */
             responseBody?: string | null;
@@ -2964,7 +2984,7 @@ export interface components {
         };
         /** @description One of the two. `ids` wins when it is a non-empty array; `status` is read only when `ids` is absent or empty. */
         RedeliverRequest: {
-            /** @description Delivery ids to resend. Entries that are not delivery ids are dropped. */
+            /** @description Delivery ids to resend, at most 500. Entries that are not delivery ids are dropped. */
             ids?: string[];
             /**
              * @description Resend the deliveries in this state.
@@ -3007,7 +3027,7 @@ export interface components {
             /** @description Human-readable error message. When `action` is present, its text is appended here too, except on the media upload and download. */
             error?: string;
             /**
-             * @description A stable string to branch on, present when the failure has one (on the template writes, null when it has none). Upper case, except a few lower case codes kept as they are, among them `message_quota_exceeded` and `credit_balance_depleted` (the two 402 codes of a send), `client_message_limit_reached` (a 403 of a send), `client_seat_required` (the 402 of a client past the paid seats of an Agency), `webhook_on_hold` and `content_not_stored`. Codes derived from Meta refusals, answered 400 with an `action` appended to `error`, except on the media upload and download, which keep their own statuses and text: INVALID_PARAMETER (100), MISSING_PARAMETER (131008), INVALID_PARAMETER_VALUE (131009), MESSAGE_UNDELIVERABLE (131026), MARKETING_HELD_BY_META (131049), CONTACT_OPTED_OUT (131050), UNSUPPORTED_MESSAGE_TYPE (131051), MEDIA_DOWNLOAD_FAILED (131052), MEDIA_UPLOAD_FAILED (131053), TEMPLATE_PARAMETER_COUNT_MISMATCH (132000), TEMPLATE_PARAMETER_FORMAT_MISMATCH (132012), ACCOUNT_LOCKED (131031), BUSINESS_PAYMENT_ISSUE (131042), POLICY_BLOCKED (368), COUNTRY_RESTRICTED (130497), TEMPLATE_CLASSIFICATION_LIMITED (131064), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_PAUSED (132015), TEMPLATE_DISABLED (132016) and TEMPLATE_POLICY_VIOLATION (132007), and SEND_PERMISSION_DENIED for code 10 with subcode 2593184 only (code 10 alone keeps the plain answer). A Meta 5xx, or an error Meta flags as transient, answers 503 without code or action. NUMBER_QUALITY_LIMITED (131048) has an action too but never comes in an error body: 131048 is one of the throttling codes, so a send Meta refuses with it answers 429 without code or action, and the code and action reach a stored message (`errorCode`, `errorAction`) and a failed message.status webhook (`error_code`, `error_action`). ACCESS_TOKEN_INVALID (190) answers 401 (410 on the media download) with an `action`: Meta no longer accepts the number's access token, so reconnect the number in the dashboard. The full table is at https://zapclaw.app/docs.html#meta-errors.
+             * @description A stable string to branch on, present when the failure has one (on the template writes, null when it has none). Upper case, except a few lower case codes kept as they are, among them `message_quota_exceeded` and `credit_balance_depleted` (the two 402 codes of a send), `client_message_limit_reached` (a 403 of a send), `client_seat_required` (the 402 of a client past the paid seats of an Agency), `webhook_on_hold` and `content_not_stored`. Codes derived from Meta refusals, answered 400 with an `action` appended to `error`, except on the media upload and download, which keep their own statuses and text: INVALID_PARAMETER (100), MISSING_PARAMETER (131008), INVALID_PARAMETER_VALUE (131009), MESSAGE_UNDELIVERABLE (131026), MARKETING_HELD_BY_META (131049), CONTACT_OPTED_OUT (131050), CONVERSATION_NOT_OWNED (131070), UNSUPPORTED_MESSAGE_TYPE (131051), MEDIA_DOWNLOAD_FAILED (131052), MEDIA_UPLOAD_FAILED (131053), TEMPLATE_PARAMETER_COUNT_MISMATCH (132000), TEMPLATE_PARAMETER_FORMAT_MISMATCH (132012), ACCOUNT_LOCKED (131031), BUSINESS_PAYMENT_ISSUE (131042), POLICY_BLOCKED (368), COUNTRY_RESTRICTED (130497), TEMPLATE_CLASSIFICATION_LIMITED (131064), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_PAUSED (132015), TEMPLATE_DISABLED (132016) and TEMPLATE_POLICY_VIOLATION (132007), and SEND_PERMISSION_DENIED for code 10 with subcode 2593184 only (code 10 alone keeps the plain answer). A Meta 5xx, or an error Meta flags as transient, answers 503 without code or action. NUMBER_QUALITY_LIMITED (131048) has an action too but never comes in an error body: 131048 is one of the throttling codes, so a send Meta refuses with it answers 429 without code or action, and the code and action reach a stored message (`errorCode`, `errorAction`) and a failed message.status webhook (`error_code`, `error_action`). ACCESS_TOKEN_INVALID (190) answers 401 (410 on the media download) with an `action`: Meta no longer accepts the number's access token, so reconnect the number in the dashboard. The full table is at https://zapclaw.app/docs.html#meta-errors.
              * @example MESSAGE_UNDELIVERABLE
              */
             code?: string | null;
@@ -4401,7 +4421,7 @@ export interface components {
         DeliveryId: string;
         /** @description The run id the stdio package sets once per process (32 lowercase hex characters). It narrows the exposure guard to exposures of the same run and of no run; it never changes a cap. Any other value is ignored and treated as absent, the stricter side. */
         ZapClawRun: string;
-        /** @description Exactly one contact, URL encoded: a phone number with the country code first (spaces, dots, hyphens and parentheses are ignored, one leading plus allowed, then 8 to 15 digits), or a contactUserId (BSUID such as US.13491208655302741918). Anything else answers 400 INVALID_ARGUMENT. */
+        /** @description Exactly one contact, URL encoded: a phone number with the country code first (spaces, dots, hyphens and parentheses are ignored, one leading plus allowed, then 8 to 15 digits), or a contactUserId (BSUID such as US.13491208655302741918). A Brazilian mobile the number already knows is found with or without its 9th digit. Anything else answers 400 INVALID_ARGUMENT. */
         ContactPath: string;
         /** @description A number of the key, international format with the country code first. Optional when the key may use exactly one number; otherwise a missing value answers 400 INVALID_ARGUMENT. A number of this client outside the key's list answers 403 NUMBER_NOT_ALLOWED; a number of another client answers 404 NOT_FOUND, the same as a number that does not exist. */
         AgentFrom: string;
@@ -5320,7 +5340,7 @@ export interface operations {
             query?: {
                 /** @description The sending number, as on the other /send routes. Without it the route uses the client's most recently connected number. An unknown number answers 404 with code NOT_FOUND. */
                 from?: string;
-                /** @description One contact, in the form ZapClaw stores numbers. */
+                /** @description One contact by its number; a Brazilian mobile is found with or without its 9th digit. A contact whose `phone` is null comes in the list only. */
                 phone?: string;
                 /** @description Only contacts changed after this time. */
                 updated_since?: string;
@@ -5348,10 +5368,15 @@ export interface operations {
                         address_book_enabled?: boolean;
                         contacts?: {
                             /**
-                             * @description Digits, in the form ZapClaw stores numbers (a Brazilian mobile without its 9th digit).
+                             * @description Digits, in the form ZapClaw stores numbers (a Brazilian mobile can come without its 9th digit). Null when Meta does not give the number.
                              * @example 5491122223333
                              */
-                            phone?: string;
+                            phone?: string | null;
+                            /**
+                             * @description The contact's Business-Scoped User ID (BSUID), the same as on message.received. Null while ZapClaw does not have it.
+                             * @example AR.1A2B3C4D5E6F7G8H9I0J
+                             */
+                            user_id?: string | null;
                             /** @example PX María */
                             saved_name?: string | null;
                             /** @enum {string} */
@@ -6609,7 +6634,7 @@ export interface operations {
         responses: {
             /**
              * @description Queued. `queued` is 0 when nothing is left. `skippedOnHold` is how many of the deliveries the call matched were left out only because their webhook is paused keeping its events, so `queued` 0 with `skippedOnHold` above 0 means the deliveries are there, not that nothing is left. Part of them goes out on its own when you resume, paced and oldest first, as Pausing delivery yourself (https://zapclaw.app/docs.html#webhook-pause) describes: the events the pause kept and the retries it held back, both from the last 48 hours. Kept events older than that stay in Logs as `pending`, and older retries it held back go back to `pending` with them; those, and the other skipped deliveries, a failed one for example, wait until you resume delivery and call again. The kept events and the retries it held back go out as themselves, without `X-ZapClaw-Redelivery`, so a call with their ids, or for `retrying` while they are on their way, queues them a second time. Resends you had queued before the pause go out as resends, with the header, and so do the events that failed while your endpoint was down, when resuming also ends an automatic stop. After resuming, resend only what the resume does not send: an event it is already sending would arrive twice.
-             *     `skippedNotStored` is how many the call matched and left out only because they no longer hold their payload: events delivered while the organization kept no message content (message retention 0), which cannot be resent. So `queued` 0 for `status: success` with `skippedNotStored` above 0 means the deliveries are there, delivered and not kept.
+             *     `skippedNotStored` is how many the call matched and left out only because they no longer hold their payload: events delivered whose content is not kept, or no longer is (message retention 0 or 1), which cannot be resent. So `queued` 0 for `status: success` with `skippedNotStored` above 0 means the deliveries are there, delivered and not kept.
              */
             202: {
                 headers: {
@@ -6632,7 +6657,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Neither a non-empty `ids` nor a valid `status`, or no body ("Provide ids[] or a valid status"), or `ids` without one valid delivery id ("ids must be valid delivery ids"). */
+            /** @description Neither a non-empty `ids` nor a valid `status`, or no body ("Provide ids[] or a valid status"), or `ids` without one valid delivery id ("ids must be valid delivery ids"), or more than 500 `ids` (code `ids_too_many`, "ids must have at most 500 items"). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6758,8 +6783,8 @@ export interface operations {
              *     `code`:
              *
              *     - `content_not_stored`: the delivery no longer holds its payload
-             *       (`contentStored` false), because it was delivered while the
-             *       organization kept no message content (message retention 0).
+             *       (`contentStored` false), because it was delivered and its content
+             *       is not kept, or no longer is (message retention 0 or 1).
              *       There is nothing to resend.
              *     - `webhook_on_hold`: the customer paused the webhook of that
              *       delivery keeping its events. Resuming in the dashboard sends the
@@ -6820,7 +6845,7 @@ export interface operations {
                 "X-ZapClaw-Run"?: components["parameters"]["ZapClawRun"];
             };
             path: {
-                /** @description Exactly one contact, URL encoded: a phone number with the country code first (spaces, dots, hyphens and parentheses are ignored, one leading plus allowed, then 8 to 15 digits), or a contactUserId (BSUID such as US.13491208655302741918). Anything else answers 400 INVALID_ARGUMENT. */
+                /** @description Exactly one contact, URL encoded: a phone number with the country code first (spaces, dots, hyphens and parentheses are ignored, one leading plus allowed, then 8 to 15 digits), or a contactUserId (BSUID such as US.13491208655302741918). A Brazilian mobile the number already knows is found with or without its 9th digit. Anything else answers 400 INVALID_ARGUMENT. */
                 contact: components["parameters"]["ContactPath"];
             };
             cookie?: never;
@@ -6895,7 +6920,7 @@ export interface operations {
                 "X-ZapClaw-Run"?: components["parameters"]["ZapClawRun"];
             };
             path: {
-                /** @description Exactly one contact, URL encoded: a phone number with the country code first (spaces, dots, hyphens and parentheses are ignored, one leading plus allowed, then 8 to 15 digits), or a contactUserId (BSUID such as US.13491208655302741918). Anything else answers 400 INVALID_ARGUMENT. */
+                /** @description Exactly one contact, URL encoded: a phone number with the country code first (spaces, dots, hyphens and parentheses are ignored, one leading plus allowed, then 8 to 15 digits), or a contactUserId (BSUID such as US.13491208655302741918). A Brazilian mobile the number already knows is found with or without its 9th digit. Anything else answers 400 INVALID_ARGUMENT. */
                 contact: components["parameters"]["ContactPath"];
             };
             cookie?: never;
