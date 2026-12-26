@@ -12,7 +12,7 @@ Meta's pricing page for AI Providers states that since 2026-01-15, providers of 
 - An AI agent key from the dashboard at https://app.zapclaw.app/api-keys. It starts with `zc_agent_`. A standard `zc_live_` key is refused, and the server prints the link above.
 - Node.js 20 or later for the local (stdio) package.
 
-MCP is available on every ZapClaw plan, Free included. Agent keys count toward the plan's API key limit, and sends are billed like any API send.
+MCP is available on every ZapClaw plan, the free trial included (2,000 messages sent and received, once, with no card and no deadline). Agent keys count toward the plan's API key limit, and sends are billed like any API send.
 
 ## Tools
 
