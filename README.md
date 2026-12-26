@@ -2,6 +2,8 @@
 
 WhatsApp MCP server on the official Cloud API, with Coexistence. It lets the AI agents of a business read and send WhatsApp messages through [ZapClaw](https://zapclaw.app), on the WhatsApp Business number the business already uses, with sends the owner can limit or hold for a person's approval.
 
+Step by step for each assistant: [ChatGPT](https://zapclaw.app/connect-chatgpt-to-whatsapp-business.html), [Claude](https://zapclaw.app/connect-claude-to-whatsapp-business.html), [Claude Code](https://zapclaw.app/connect-claude-code-to-whatsapp-business.html), [Cursor](https://zapclaw.app/connect-cursor-to-whatsapp-business.html), [Codex](https://zapclaw.app/connect-codex-to-whatsapp-business.html) and [Muse](https://zapclaw.app/meta-muse-whatsapp.html), or [compare them all](https://zapclaw.app/whatsapp-for-ai-assistants.html).
+
 This server is for business-specific agents: answering the business's own customers, bookings, orders and notifications. It is not meant for open-ended assistants offered to the public on WhatsApp.
 
 Meta's pricing page for AI Providers states that since 2026-01-15, providers of general-purpose AI assistants may offer them on the platform only where Meta is legally required to permit it, while other businesses keep existing pricing.
@@ -195,3 +197,5 @@ Glama lists this server at https://glama.ai/mcp/servers/zapclaw/whatsapp-mcp, wh
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+Claude and Claude Code are trademarks of Anthropic, PBC. ChatGPT and Codex are trademarks of OpenAI. WhatsApp and Muse belong to Meta. Cursor is a product of Anysphere, Inc. ZapClaw is an independent company, is not affiliated with, sponsored or endorsed by any of them, and names these products only to show how to connect them.
