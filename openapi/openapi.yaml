@@ -77,13 +77,18 @@ info:
 
 
     Message retention: each organization chooses how long ZapClaw keeps
-    message content, 90 days by default, configurable to 30, 7 or 0 (no
+    message content, 90 days by default, configurable to 30, 7, 1 or 0 (no
     content kept). An owner or an admin sets it in the dashboard (Settings,
     Privacy and contracts). It covers messages (their text, captions and file
     names), webhook deliveries with their payloads and the chat history
     imported from the WhatsApp Business app; contacts are not affected. With
     90, 30 or 7 days a message or a delivery is deleted whole after its
-    period. With 0, a message is stored without its content and kept 7 days,
+    period. With 1, the content of a message is deleted a day after it was
+    sent or received, that of a delivered event a day after it was recorded,
+    and the records stay 7 days and read as under 0; an event not delivered
+    yet keeps its payload until it is, at most 7 days, and only the last day
+    of the WhatsApp Business app history is imported.
+    With 0, a message is stored without its content and kept 7 days,
     so the JSON reads answer `content: null` and `contentStored: false`, and
     the CSV export leaves the content cell empty; a webhook
     delivery keeps its payload only until it is delivered, and at most 7 days:
@@ -109,6 +114,8 @@ info:
     common refusals answer 400 with a `code` to branch on and an `action` with
     the next step, also appended to `error`; the media upload and download keep
     their own statuses and text and carry `code` and `action` as keys only.
+    A template Meta refuses also brings `meta_subcode`, Meta's
+    `error_subcode`, when Meta sent one.
     Meta rejecting a number's access token (code 190) answers 401 with
     `code: ACCESS_TOKEN_INVALID` (the media download answers 410 with it),
     which a missing or invalid API key never carries. The table of Meta codes,
@@ -862,10 +869,23 @@ paths:
         them.
 
         Retention: messages are kept for the organization's message retention,
-        90 days by default, configurable to 30, 7 or 0 (no content kept), and
-        are gone from every page after it. A message stored while the
-        organization kept no content (0) is listed for 7 days with `content`
-        null and `contentStored` false.
+        90 days by default, configurable to 30, 7, 1 or 0 (no content kept), and
+        are gone from every page after it. With 1 or 0 a message is listed for
+        7 days, and once its content is not kept (from the start with 0, after
+        a day with 1) `content` is null and `contentStored` false.
+
+        Reading new messages without a webhook: a system with no public
+        address calls this operation every 60 seconds, never under 30, with
+        `direction=inbound`, `limit=100` and `since` set to the `sentAt` of
+        the newest message it already handled minus 2 minutes (the current
+        time on the first call), skips every `id` it already handled and
+        follows `nextCursor` until it is null. On 429 it waits the seconds of
+        the `Retry-After` header. Once an hour it runs one round 24 hours
+        back, never from before its first call, because a message that
+        reaches ZapClaw late keeps the time WhatsApp gave it. Without `since`
+        every round downloads the same page again. A message with a file
+        carries its address in `mediaUrl`, requested with the same API key. See
+        https://zapclaw.app/docs.html#polling
       parameters:
         - $ref: "#/components/parameters/MessageFrom"
         - $ref: "#/components/parameters/MessageLimit"
@@ -937,14 +957,15 @@ paths:
         `EXPORT_TOO_MANY_ROWS`, so narrow `since` and `until` and export in
         parts. Every refusal comes before the file starts and is JSON.
         Messages are kept for the organization's message retention, 90 days by
-        default, configurable to 30, 7 or 0 (no content kept), so older ones
+        default, configurable to 30, 7, 1 or 0 (no content kept), so older ones
         cannot be exported.
 
         File: UTF-8 with a byte order mark, comma delimiter, CRLF line ends,
         RFC 4180 quoting. The header row is
         `id,direction,to,contactUserId,type,templateName,content,wamid,status,errorMessage,metaErrorCode,errorCode,errorAction,sentAt,createdAt`,
-        the JSON field names of the Message schema, without `contentStored`: a
-        message stored without its content (retention 0) has an empty
+        the JSON field names of the Message schema, without `contentStored`,
+        `mediaId` and `mediaUrl`: a
+        message whose content is not kept (retention 0 or 1) has an empty
         `content` cell. An empty cell is a null;
         timestamps are ISO 8601 in UTC with milliseconds. Formula protection:
         a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return
@@ -1076,8 +1097,8 @@ paths:
         Looks up a single message by its ZapClaw id. Answers 404 for a message
         held while the account is paused at its allowance and not released,
         and for a message deleted at the end of the organization's
-        message retention. A message stored without its content (retention 0)
-        answers `content` null and `contentStored` false.
+        message retention. A message whose content is not kept (retention 0,
+        or 1 after its day) answers `content` null and `contentStored` false.
       parameters:
         - name: id
           in: path
@@ -1104,9 +1125,13 @@ paths:
       description: |
         Lists the contacts of the WhatsApp Business app address book that
         ZapClaw stores for a number, with the name saved in the app, ordered
-        by `updated_at` and then `phone`. Use it for the first fill of a mirror
-        and to catch up after downtime; the `address_book.updated` webhook event
-        (opt-in, the `address_book` event) carries the changes after that.
+        by `updated_at` and then `phone`, or `user_id` where there is no phone.
+        Use it for the first fill of a mirror and to catch up after downtime;
+        the `address_book.updated` webhook event (opt-in, the `address_book`
+        event) carries the changes after that.
+
+        Meta can leave out the phone number of a person who adopted a username:
+        `phone` is then null, and `user_id` (the BSUID) identifies the contact.
 
         Called with a standard API key, or with an admin key (zc_admin_) and the
         X-Client-Id header, which needs the permission `messages:read`. An AI
@@ -1131,7 +1156,7 @@ paths:
           in: query
           required: false
           schema: { type: string }
-          description: One contact, in the form ZapClaw stores numbers.
+          description: One contact by its number; a Brazilian mobile is found with or without its 9th digit. A contact whose `phone` is null comes in the list only.
         - name: updated_since
           in: query
           required: false
@@ -1161,7 +1186,8 @@ paths:
                     items:
                       type: object
                       properties:
-                        phone: { type: string, example: "5491122223333", description: "Digits, in the form ZapClaw stores numbers (a Brazilian mobile without its 9th digit)." }
+                        phone: { type: string, nullable: true, example: "5491122223333", description: "Digits, in the form ZapClaw stores numbers (a Brazilian mobile can come without its 9th digit). Null when Meta does not give the number." }
+                        user_id: { type: string, nullable: true, example: "AR.1A2B3C4D5E6F7G8H9I0J", description: "The contact's Business-Scoped User ID (BSUID), the same as on message.received. Null while ZapClaw does not have it." }
                         saved_name: { type: string, nullable: true, example: "PX María" }
                         state: { type: string, enum: [saved, removed] }
                         updated_at: { type: string, format: date-time }
@@ -1235,7 +1261,8 @@ paths:
         Downloads the bytes of media received on an inbound WhatsApp message.
         The response is the raw file streamed with the correct `Content-Type`.
         Use the `media_url` provided in the `message.received` webhook payload,
-        which points at this endpoint.
+        or the `mediaUrl` of a message read by GET /api/v1/send/messages: both
+        point at this endpoint.
 
 
         Retry policy: treat `404` as temporary and `410` as final; on `429` and
@@ -1247,21 +1274,23 @@ paths:
         that aged out. Media stays downloadable for as
         long as Meta keeps it (about 30 days), including after the message
         itself was deleted at the end of the organization's message retention
-        (90 days by default, configurable to 30, 7 or 0).
+        (90 days by default, configurable to 30, 7, 1 or 0).
 
 
         Documents download as attachments with `Content-Disposition` per RFC
         6266: `filename` holds an ASCII fallback and `filename*` the exact name,
         UTF-8 encoded. Other media types are served `inline`. The name comes
-        from the stored message, so a document whose message is gone, or was
-        stored without its content (retention 0), is served `inline` with no
+        from the stored message, so a document whose message is gone, or whose
+        content is not kept (retention 0 or 1), is served `inline` with no
         name.
       parameters:
         - name: mediaId
           in: path
           required: true
           schema: { type: string }
-          description: The media id of a received media message.
+          description: >
+            The media id of a received media message, `mediaId` in GET
+            /api/v1/send/messages. The id of the message itself answers 400.
       responses:
         "200":
           description: The media file.
@@ -1270,6 +1299,14 @@ paths:
               schema:
                 type: string
                 format: binary
+        "400":
+          description: >
+            This is the id of a message, not of a file. Use the `mediaUrl` of
+            that message, which GET /api/v1/send/messages answers. Retrying the
+            same id cannot help.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404":
           description: >
@@ -1526,6 +1563,15 @@ paths:
                     page that shows the file included, answers 400 with code
                     HEADER_MEDIA_TYPE_UNSUPPORTED, and nothing reaches Meta.
 
+                    A link that gives no file answers 400 with code
+                    HEADER_MEDIA_UNREACHABLE: it is not a valid public https
+                    URL, does not answer, takes more than 20 seconds to give the
+                    file, answers with a status outside 2xx (redirects are
+                    followed) or returns an empty file. A file over 100 MB
+                    answers 400 with code HEADER_MEDIA_TOO_LARGE. Nothing
+                    reaches Meta in either case, and `error` says what happened
+                    with the link.
+
                     This file is only the approval sample: at send time you
                     supply the real media in a `header` component parameter, so
                     one approved template serves many different images.
@@ -1650,6 +1696,20 @@ paths:
                         format: date-time
                         nullable: true
                         description: When that category change was recorded. Null when none was.
+                  created:
+                    type: array
+                    description: >
+                      Only with more than one number in `accountIds`: every
+                      template created, each with the fields of `template`.
+                    items: { type: object }
+                  failed:
+                    type: array
+                    description: >
+                      Only with more than one number in `accountIds`: the
+                      numbers that did not get the template, empty when all did.
+                      When no number gets it, the answer is the first refusal,
+                      with its status, and the error body carries `failed` too.
+                    items: { $ref: "#/components/schemas/TemplateNumberFailure" }
         "400": { $ref: "#/components/responses/TemplateBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/TemplatesForbidden" }
@@ -1722,6 +1782,9 @@ paths:
         the source link stored with the template while it still opens the file,
         otherwise from the sample Meta keeps for the source template. A template
         whose media neither one hands over reports code HEADER_MEDIA_UNAVAILABLE.
+
+        A copy Meta refuses carries Meta's `error_subcode` in the `meta_subcode`
+        of its entry, when Meta sent one.
       requestBody:
         required: true
         content:
@@ -1756,6 +1819,15 @@ paths:
                         ok: { type: boolean }
                         error: { type: string, nullable: true }
                         code: { type: string, nullable: true }
+                        action:
+                          type: string
+                          description: What to do next, on the refusals that have one.
+                        meta_subcode:
+                          type: integer
+                          description: >
+                            Meta's `error_subcode` of the refusal, when Meta sent
+                            one. Absent otherwise.
+                          example: 2388299
                         template: { type: object, nullable: true }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -1792,7 +1864,10 @@ paths:
         For a media header, `headerMediaUrl` may be left out: the replacement then
         keeps the media of the template it replaces, read from Meta. When Meta
         does not hand it over, the answer is 400 with code
-        HEADER_MEDIA_UNAVAILABLE and the old template is untouched.
+        HEADER_MEDIA_UNAVAILABLE and the old template is untouched. A
+        `headerMediaUrl` you do send is checked as on a create, and a refusal of
+        it (HEADER_MEDIA_TYPE_UNSUPPORTED, HEADER_MEDIA_UNREACHABLE or
+        HEADER_MEDIA_TOO_LARGE) leaves the old template untouched too.
 
         For an APPROVED template, use `POST /api/v1/send/templates/{id}` instead.
       requestBody:
@@ -1932,7 +2007,11 @@ paths:
                   enum: [TEXT, IMAGE, VIDEO, DOCUMENT]
                 headerMediaUrl:
                   type: string
-                  description: Public https URL of the example file Meta reviews.
+                  description: >
+                    Public https URL of the example file Meta reviews. A new link
+                    is checked as on a create: HEADER_MEDIA_TYPE_UNSUPPORTED,
+                    HEADER_MEDIA_UNREACHABLE and HEADER_MEDIA_TOO_LARGE answer
+                    400, and the template stays as it was.
                 messageSendTtlSeconds: { type: integer }
                 components:
                   type: array
@@ -1956,7 +2035,7 @@ paths:
                   template:
                     type: object
                     description: The template as ZapClaw now holds it, after reading Meta back.
-        "400": { $ref: "#/components/responses/BadRequest" }
+        "400": { $ref: "#/components/responses/TemplateBadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/AccountRestricted" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -2044,7 +2123,10 @@ paths:
       operationId: updateProfile
       description: >
         Updates the business profile text fields. Provide at least one field
-        beyond `from`.
+        beyond `from`. On a Coexistence number (one that also uses the WhatsApp
+        Business app) Meta does not let the Cloud API change the profile: the
+        answer is `400` with `code` `PROFILE_MANAGED_IN_APP`, `meta_code` 200
+        and an `action` that says to change it in the WhatsApp Business app.
       requestBody:
         required: true
         content:
@@ -2523,10 +2605,11 @@ paths:
         `Authorization: Bearer` is read as a dashboard session and answers 401,
         and `?access_token=` is not read. An `X-Tenant-Id` header is ignored.
         Deliveries are kept for the organization's message retention, 90 days
-        by default, configurable to 30, 7 or 0 (no content kept). With 0, a
-        delivery keeps its payload only until it is delivered, and every
+        by default, configurable to 30, 7, 1 or 0 (no content kept). With 0, a
+        delivery keeps its payload only until it is delivered; with 1, a
+        delivered one keeps it for a day. With either, every
         delivery, delivered or not, is deleted 7 days after its event was
-        recorded; a delivered one is listed with `contentStored: false`. A
+        recorded; one with no payload left has `contentStored: false`. A
         resend keeps the expiry of the delivery it copies. A message held
         while the account is paused at its allowance is not a delivery yet,
         so it is listed only once it is released. Each
@@ -2595,7 +2678,7 @@ paths:
         any resend. Skips
         deliveries that already have a
         resend, deliveries that no longer hold their payload (`contentStored`
-        false: delivered while the organization kept no message content), and
+        false: delivered, and the content is not kept or no longer is), and
         deliveries of a webhook that is switched off or paused, so
         each call picks up where the last one stopped and a backlog of any size
         drains by calling again. A resend keeps the expiry of the delivery it
@@ -2642,8 +2725,8 @@ paths:
             arrive twice.
 
             `skippedNotStored` is how many the call matched and left out only
-            because they no longer hold their payload: events delivered while
-            the organization kept no message content (message retention 0),
+            because they no longer hold their payload: events delivered whose
+            content is not kept, or no longer is (message retention 0 or 1),
             which cannot be resent. So `queued` 0 for `status: success` with
             `skippedNotStored` above 0 means the deliveries are there, delivered
             and not kept.
@@ -2682,7 +2765,8 @@ paths:
           description: >
             Neither a non-empty `ids` nor a valid `status`, or no body
             ("Provide ids[] or a valid status"), or `ids` without one valid
-            delivery id ("ids must be valid delivery ids").
+            delivery id ("ids must be valid delivery ids"), or more than 500
+            `ids` (code `ids_too_many`, "ids must have at most 500 items").
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -2709,9 +2793,9 @@ paths:
       operationId: getWebhookDelivery
       description: >
         One delivery with the body that was sent and what your endpoint
-        answered. `payload` is null once a delivery was delivered while the
-        organization kept no
-        message content (message retention 0): then `contentStored` is false
+        answered. `payload` is null once an event was delivered and its
+        content is not kept, or no longer is
+        (message retention 0 or 1): then `contentStored` is false
         and `responseBody` is null too. The signing secret is never included.
         With an API key, `url` is
         only the scheme and host of the webhook URL, and in `responseBody`,
@@ -2784,8 +2868,8 @@ paths:
             `code`:
 
             - `content_not_stored`: the delivery no longer holds its payload
-              (`contentStored` false), because it was delivered while the
-              organization kept no message content (message retention 0).
+              (`contentStored` false), because it was delivered and its content
+              is not kept, or no longer is (message retention 0 or 1).
               There is nothing to resend.
             - `webhook_on_hold`: the customer paused the webhook of that
               delivery keeping its events. Resuming in the dashboard sends the
@@ -2802,7 +2886,7 @@ paths:
                 contentNotStored:
                   summary: Delivered, content not kept
                   value:
-                    error: The content of this event was not stored after it was delivered, so it cannot be resent.
+                    error: The content of this event is no longer stored, so it cannot be resent.
                     code: content_not_stored
                 paused:
                   summary: Paused, events kept
@@ -2935,7 +3019,11 @@ paths:
         directions, oldest first within the page. Text and captions written
         by the contact come in fields with untrusted true, capped at 1,000
         characters per message and 12,000 per page (truncated says when a text
-        was cut). A message whose content the organization does not keep, or no
+        was cut). A payment card number or security code found in a text,
+        whoever typed it, comes as [card ending in 1111 hidden by ZapClaw] or
+        [card security code hidden by ZapClaw]; the dashboard, the webhooks and
+        the reads of a standard key keep the message as it was written.
+        A message whose content the organization does not keep, or no
         longer keeps, has contentStored false and no text. Messages the business
         typed in the WhatsApp Business app carry sentBy whatsapp_app. Media is
         described, never downloaded.
@@ -3086,10 +3174,10 @@ paths:
       operationId: adminListActivity
       description: >
         Needs the permission `audit:read`. The account activity log, newest first,
-        as Settings, Activity shows it. Each event names who did it: for an admin
+        as Settings, Security, Activity shows it. Each event names who did it: for an admin
         key, `actorKey` carries its kind, name and prefix. It lists changes only:
         every call made with an admin key, reads included, is recorded separately and
-        kept for 90 days, and the owner or an admin sees it in Settings, Admin API, the
+        kept for 90 days, and the owner or an admin sees it in Settings, Developer, Admin API, the
         key, See this key's calls (time, method and path, the client the call named or
         the whole account, the status code and the shortened network prefix of the
         caller). Invalid filters answer 400 INVALID_FILTER.
@@ -3150,15 +3238,32 @@ paths:
         Needs the permission `clients:write`. Creates a client. Idempotent by
         `externalId`: a repeat with the same id answers 200 with the client and
         `created: false`, whatever the client's status (check `status`; call reactivate for
-        an archived one). A name already used by an active client that has no
-        `externalId` answers 409 CLIENT_NAME_TAKEN with `clientId`. Agency
-        accounts only (403 AGENCY_ONLY). Past the clients the plan includes
-        and the seats already paid on the subscription, 402
-        `client_seat_required`: this call never charges, so a person adds the
-        client in the dashboard. Over the plan's clients, 403
-        `clients_limit_reached`. Limited to 60 per hour per key and 100 per 24
-        hours per account (429 CLIENT_DAILY_LIMIT, which carries
-        `retryAfterSeconds` and a `Retry-After` header).
+        an archived one). A name that another active or suspended client of the
+        account has, in any case, answers 409 CLIENT_NAME_TAKEN with its
+        `clientId`. Agency accounts only (403 AGENCY_ONLY).
+
+
+        On the Agency plan, a client past the ones the subscription covers is
+        added to the subscription and charged to the card on file, for the days
+        left until the renewal, before it is created; `charge` says how much, and
+        is null when nothing was charged. A payment that is not completed creates
+        nothing: 402 `client_payment_required` when a person has to act in the
+        dashboard, 402 `client_seat_required` when the subscription cannot take a
+        client now (`reason` says why), 409 `client_payment_in_progress` and 503
+        `billing_unavailable` when repeating the call is enough. Repeating it
+        never charges the same client twice. Give the call a timeout of 60
+        seconds. Once the account had 15 charges for extra clients in 24 hours,
+        paid or not, the dashboard's and the purchases of many clients included, a call that
+        charges for one client answers 429 `client_purchase_limit`: buy the places
+        of the next ones in one charge (`POST /api/v1/admin/client-seats/purchase`)
+        and repeat it.
+
+
+        On a plan with a fixed number of clients, 403 `clients_limit_reached`.
+        Limited to 300 per hour per key, a repeat with a known `externalId` not
+        counted, and to 500 per 24 hours per account (429
+        CLIENT_DAILY_LIMIT, which carries `retryAfterSeconds` and a
+        `Retry-After` header).
       security:
         - AdminKeyAuth: []
         - BearerAuth: []
@@ -3172,18 +3277,124 @@ paths:
           description: "The client of that `externalId`, nothing created."
           content:
             application/json:
-              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" }, created: { type: "boolean", enum: [false] } } }
+              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" }, created: { type: "boolean", enum: [false] }, charge: { "$ref": "#/components/schemas/AdminClientCharge" } } }
         "201":
           description: "Created."
           content:
             application/json:
-              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" }, created: { type: "boolean", enum: [true] } } }
+              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" }, created: { type: "boolean", enum: [true] }, charge: { "$ref": "#/components/schemas/AdminClientCharge" } } }
+              example:
+                client: { id: "6b0a2f3e-1a7c-4e0b-9d4f-2f5b8c1d7e90", name: "Acme Bakery", externalId: "crm-1042", status: "active", numberCount: 0, link: null, createdAt: "2027-01-05T13:20:11.402Z" }
+                created: true
+                charge: { purchaseId: "0f6d3f0c-5d0e-4a53-8b8f-0e8a4c1f2a77", amountCents: 667, currency: "USD" }
         "400": { $ref: "#/components/responses/AdminBadRequest" }
         "401": { $ref: "#/components/responses/AdminUnauthorized" }
-        "402": { $ref: "#/components/responses/AdminSeatRequired" }
+        "402": { $ref: "#/components/responses/AdminClientPaymentRequired" }
         "403": { $ref: "#/components/responses/AdminForbidden" }
         "409": { $ref: "#/components/responses/AdminConflict" }
         "429": { $ref: "#/components/responses/AdminRateLimited" }
+        "503": { $ref: "#/components/responses/AdminUnavailable" }
+
+  /api/v1/admin/client-seats:
+    get:
+      tags: [Admin API]
+      summary: "Places for clients on the subscription"
+      operationId: adminGetClientSeats
+      description: >
+        Needs the permission `clients:read`. How many clients the subscription
+        covers and how many are active, what each extra client costs, and the
+        purchase that waits for its payment, if any. `sells: false` alone on a
+        plan with a fixed number of clients.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: "The places."
+          content:
+            application/json:
+              schema: { type: "object", properties: { clientSeats: { "$ref": "#/components/schemas/AdminClientSeats" } } }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+
+  /api/v1/admin/client-seats/quote:
+    post:
+      tags: [Admin API]
+      summary: "What more clients cost"
+      operationId: adminQuoteClientSeats
+      description: >
+        Needs the permission `clients:write`. What making room for `add` more
+        clients than are active now would charge today, for the days left until
+        the renewal, and what the subscription costs from the renewal on with all
+        of them. Charges nothing. `amountDueCents` is 0 when they fit in the
+        places already paid.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["add"], properties: { add: { type: "integer", minimum: 1, maximum: 500, description: "How many more clients than are active now." } } }
+      responses:
+        "200":
+          description: "The price."
+          content:
+            application/json:
+              schema: { type: "object", properties: { quote: { "$ref": "#/components/schemas/AdminClientSeatQuote" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "402": { $ref: "#/components/responses/AdminClientPaymentRequired" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+        "503": { $ref: "#/components/responses/AdminUnavailable" }
+
+  /api/v1/admin/client-seats/purchase:
+    post:
+      tags: [Admin API]
+      summary: "Buy places for many clients in one charge"
+      operationId: adminPurchaseClientSeats
+      description: >
+        Needs the permission `clients:write`. Makes room for `add` more clients
+        than are active now, in one charge to the card on file, for the days left
+        until the renewal. The clients created after it take these places with
+        nothing more to pay. `purchase` is null, and nothing is charged, when they
+        fit in the places already paid for. A place that no client takes until the
+        renewal is not charged again.
+
+
+        `Idempotency-Key` is required: the call repeated with the same key gives
+        the same answer, a null `purchase` included, and never charges twice.
+        `maxAmountCents` refuses the purchase, with nothing charged, when it would
+        cost more (409 `client_price_above_max`). A key whose purchase ended
+        without a payment answers 409 `client_purchase_ended`: send a new one to
+        try again. The other refusals are the ones of creating a client.
+      security:
+        - AdminKeyAuth: []
+        - BearerAuth: []
+      parameters:
+        - { name: "Idempotency-Key", in: "header", required: true, schema: { type: "string", minLength: 1, maxLength: 200 }, description: "1 to 200 printable characters with no spaces, one per purchase." }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: "object", required: ["add"], properties: { add: { type: "integer", minimum: 1, maximum: 500, description: "How many more clients than are active now." }, maxAmountCents: { type: "integer", minimum: 0, maximum: 100000000, nullable: true, description: "The most this call may charge, in cents of the subscription's currency." } } }
+      responses:
+        "200":
+          description: "Bought, or nothing to buy."
+          content:
+            application/json:
+              schema: { type: "object", properties: { purchase: { "$ref": "#/components/schemas/AdminClientSeatPurchase" }, clientSeats: { "$ref": "#/components/schemas/AdminClientSeats" } } }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
+        "401": { $ref: "#/components/responses/AdminUnauthorized" }
+        "402": { $ref: "#/components/responses/AdminClientPaymentRequired" }
+        "403": { $ref: "#/components/responses/AdminForbidden" }
+        "409": { $ref: "#/components/responses/AdminConflict" }
+        "422": { $ref: "#/components/responses/AdminUnprocessable" }
+        "429": { $ref: "#/components/responses/AdminRateLimited" }
+        "503": { $ref: "#/components/responses/AdminUnavailable" }
 
   /api/v1/admin/clients/health:
     get:
@@ -3207,7 +3418,7 @@ paths:
           description: "The health table."
           content:
             application/json:
-              schema: { type: "object", properties: { date: { type: "string", format: "date", description: "The local day the figures of today are counted for, as YYYY-MM-DD." }, clients: { type: "array", items: { type: "object" } } } }
+              schema: { type: "object", properties: { date: { type: "string", format: "date", description: "The local day the figures of today are counted for, as YYYY-MM-DD." }, clients: { type: "array", items: { "$ref": "#/components/schemas/AdminClientHealth" } } } }
         "401": { $ref: "#/components/responses/AdminUnauthorized" }
         "403": { $ref: "#/components/responses/AdminForbidden" }
         "429": { $ref: "#/components/responses/AdminRateLimited" }
@@ -3241,10 +3452,10 @@ paths:
       operationId: adminUpdateClient
       description: >
         Needs the permission `clients:write`. Changes the name and the
-        `externalId`. 409 CLIENT_NAME_TAKEN when another active client has the
-        name, with the `clientId` that holds it; 409 EXTERNAL_ID_TAKEN, with
-        `field: "externalId"`, when another client of the account already has
-        that id. A suspended or archived client answers 403 CLIENT_SUSPENDED or
+        `externalId`. 409 CLIENT_NAME_TAKEN when another active or suspended
+        client has the name, with the `clientId` that holds it; 409
+        EXTERNAL_ID_TAKEN, with `field: "externalId"`, when another client of the
+        account already has that id. A suspended or archived client answers 403 CLIENT_SUSPENDED or
         CLIENT_ARCHIVED.
       security:
         - AdminKeyAuth: []
@@ -3308,11 +3519,15 @@ paths:
       summary: "Reactivate a client"
       operationId: adminReactivateClient
       description: >
-        Needs the permission `clients:write`. Reactivates an archived client.
-        Works on an archived client. 402 `client_seat_required` when no paid seat
-        is free (this call never charges; a person adds the client in the
-        dashboard), 403 `clients_limit_reached` over the plan's clients, 409
-        CLIENT_SUSPENDED.
+        Needs the permission `clients:write`. Brings an archived client back. On
+        the Agency plan it also brings back a client suspended over the plan's
+        clients, and a client past the ones the subscription covers is charged as
+        a new one is (see `POST /api/v1/admin/clients`, which has the same
+        refusals); `charge` says how much, or is null. On a plan with a fixed
+        number of clients, 403 `clients_limit_reached`, and 409 CLIENT_SUSPENDED
+        for a suspended client. 409 CLIENT_NAME_TAKEN, before anything is charged,
+        when another active or suspended client has the name. A client already
+        active answers 200 as it is.
       security:
         - AdminKeyAuth: []
         - BearerAuth: []
@@ -3323,13 +3538,14 @@ paths:
           description: "Reactivated."
           content:
             application/json:
-              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" } } }
+              schema: { type: "object", properties: { client: { "$ref": "#/components/schemas/AdminClient" }, charge: { "$ref": "#/components/schemas/AdminClientCharge" } } }
         "401": { $ref: "#/components/responses/AdminUnauthorized" }
-        "402": { $ref: "#/components/responses/AdminSeatRequired" }
+        "402": { $ref: "#/components/responses/AdminClientPaymentRequired" }
         "403": { $ref: "#/components/responses/AdminForbidden" }
         "404": { $ref: "#/components/responses/AdminNotFound" }
         "409": { $ref: "#/components/responses/AdminConflict" }
         "429": { $ref: "#/components/responses/AdminRateLimited" }
+        "503": { $ref: "#/components/responses/AdminUnavailable" }
 
   /api/v1/admin/clients/{clientId}/removal-preview:
     get:
@@ -3731,11 +3947,13 @@ paths:
         the link is created all the same and the answer carries `inviteRefused:
         "INVITE_LIMIT_REACHED"` with `emailed: false`. Errors: 403
         CLIENT_LINKS_BLOCKED (ZapClaw blocked connect links for the account), 403
-        EMAIL_NOT_VERIFIED (the owner's email is not confirmed), 409
-        SETUP_REQUIRED (the agency name is not set), 409 LINK_LIMIT_REACHED
+        EMAIL_NOT_VERIFIED (the person who created the admin key has not
+        confirmed their email), 409 SETUP_REQUIRED (the agency name is not set), 409 LINK_LIMIT_REACHED
         (`limit` names the cap), 409 NUMBER_IN_ANOTHER_CLIENT (`clientId`,
-        `clientName`, `accountId` and `movable`), 409 LINK_EXISTS_FOR_NUMBER, 409
-        LINK_UNAVAILABLE (the client is archived), 403 `numbers_limit_reached`,
+        `clientName`, `accountId` and `movable`), 409 LINK_EXISTS_FOR_NUMBER
+        (another call was creating a link for the same number at that moment; an
+        open link for it is replaced), 403 CLIENT_ARCHIVED, 403
+        `numbers_limit_reached`, 429 RATE_LIMITED (300 calls per hour per key),
         409 RETURN_URL_NOT_REGISTERED, 400 RETURN_URL_INVALID, 503
         LINK_SERVICE_PAUSED, and the idempotency codes of the `Idempotency-Key`
         header.
@@ -3971,7 +4189,7 @@ paths:
         Needs the permission `keys:write`. Creates a `zc_live_` key for the
         client. `key` comes once. Send `Idempotency-Key`; a replay answers without
         the key and with `secretShown: false`. 403 `api_keys_limit_reached` when
-        the plan's key allowance is reached; 429 after 60 per hour per key. The
+        the plan's key allowance is reached; 429 after 300 per hour per key. The
         `Idempotency-Key` refusals are 400 IDEMPOTENCY_KEY_INVALID, 409
         IDEMPOTENCY_IN_PROGRESS, 422 IDEMPOTENCY_KEY_REUSED and 503
         IDEMPOTENCY_UNAVAILABLE.
@@ -4296,12 +4514,17 @@ paths:
         - BearerAuth: []
       parameters:
         - { "$ref": "#/components/parameters/AdminClientId" }
+        - { name: "status", in: "query", required: false, schema: { type: "string", enum: ["pending", "success", "failed", "retrying"] }, description: "Only the deliveries in this state. Any other value is ignored, not refused." }
+        - { name: "integrationMode", in: "query", required: false, schema: { type: "string", enum: ["native", "chatwoot", "meta"] }, description: "Only the deliveries of one destination. Any other value is ignored, not refused." }
+        - { name: "reason", in: "query", required: false, schema: { type: "string", enum: ["http_4xx", "http_5xx", "no_answer", "refused", "zapclaw", "discarded"] }, description: "Only the deliveries that did not land for this reason. Any other value is ignored, not refused." }
+        - { name: "limit", in: "query", required: false, schema: { type: "integer", minimum: 1, maximum: 100, default: 20 }, description: "Deliveries per page. A value out of range is brought into range." }
+        - { name: "offset", in: "query", required: false, schema: { type: "integer", minimum: 0, default: 0 }, description: "How many deliveries to skip. A value out of range is brought into range." }
       responses:
         "200":
-          description: "The deliveries, as the public route."
+          description: "One page of deliveries, as the public route."
           content:
             application/json:
-              schema: { type: "object" }
+              schema: { "$ref": "#/components/schemas/WebhookDeliveryPage" }
         "401": { $ref: "#/components/responses/AdminUnauthorized" }
         "403": { $ref: "#/components/responses/AdminForbidden" }
         "404": { $ref: "#/components/responses/AdminNotFound" }
@@ -4487,19 +4710,24 @@ paths:
       summary: "Usage per client"
       operationId: adminUsageClients
       description: >
-        Needs the permission `usage:read`. Messages used per client in the current
-        period.
+        Needs the permission `usage:read`. Messages used per client in one month
+        of the plan: the open one, or the one that began at `period`. Every
+        client that used messages in it is listed, archived ones included.
       security:
         - AdminKeyAuth: []
         - BearerAuth: []
+      parameters:
+        - { name: "period", in: "query", required: false, schema: { type: "string", format: "date-time" }, description: "The start of the month to read, exactly as `period.start` gave it while that month was open. Without it, the open month. A date that is not the start of one of your months answers 404 PERIOD_NOT_FOUND." }
       responses:
         "200":
           description: "Usage per client."
           content:
             application/json:
-              schema: { type: "object" }
+              schema: { "$ref": "#/components/schemas/AdminUsageByClient" }
+        "400": { $ref: "#/components/responses/AdminBadRequest" }
         "401": { $ref: "#/components/responses/AdminUnauthorized" }
         "403": { $ref: "#/components/responses/AdminForbidden" }
+        "404": { $ref: "#/components/responses/AdminNotFound" }
         "429": { $ref: "#/components/responses/AdminRateLimited" }
 
   /api/v1/admin/usage/limits:
@@ -4622,8 +4850,10 @@ paths:
       operationId: adminGetBilling
       description: >
         Needs the permission `billing:read`. The account's plan and billing state.
-        Billing is read only: changing the plan, buying credit and every payment
-        stay in the dashboard, and no admin key gets a Stripe link.
+        Billing is read only: changing the plan, buying credit and paying an
+        invoice stay in the dashboard, and no admin key gets a page to pay on. The
+        only charge an admin key makes is for extra clients (see
+        `POST /api/v1/admin/clients`).
       security:
         - AdminKeyAuth: []
         - BearerAuth: []
@@ -4689,7 +4919,8 @@ paths:
       operationId: adminListInvoices
       description: >
         Needs the permission `billing:read`. The account's invoices and service
-        invoices.
+        invoices, the 50 newest of each. `hostedUrl` and `pdfUrl` of an invoice
+        are null until it is paid: a person pays it in the dashboard.
       security:
         - AdminKeyAuth: []
         - BearerAuth: []
@@ -4996,7 +5227,7 @@ components:
       name: X-API-Key
       description: >
         An admin key: zc_admin_ followed by 43 random characters, created by
-        the owner or an admin of the account in Settings, Admin API, and shown
+        the owner or an admin of the account in Settings, Developer, Admin API, and shown
         once. It belongs to the account, not to one client, and holds the
         permissions ticked when it was created (18 permissions in 8 areas).
         It opens the routes under /api/v1/admin and the public routes marked
@@ -5101,7 +5332,9 @@ components:
         Exactly one contact, URL encoded: a phone number with the country code
         first (spaces, dots, hyphens and parentheses are ignored, one leading
         plus allowed, then 8 to 15 digits), or a contactUserId (BSUID such as
-        US.13491208655302741918). Anything else answers 400 INVALID_ARGUMENT.
+        US.13491208655302741918). A Brazilian mobile the number already knows is
+        found with or without its 9th digit. Anything else answers 400
+        INVALID_ARGUMENT.
     AgentFrom:
       name: from
       in: query
@@ -5261,13 +5494,17 @@ components:
           description: >
             The contact's number: the recipient of an outbound message, the
             sender of an inbound one, as ZapClaw stores it. A Brazilian mobile
-            comes without its 9th digit, whatever its area code: a send to
-            `5511987654321` answers `551187654321`. ZapClaw still sends to Meta
-            with the 9th digit, and both forms reach the same person. The
-            `from` of a message.received webhook and the `recipient_id` of a
-            message.status carry the number as Meta sends it, which keeps the
-            9th digit for some area codes, so match numbers by comparing them
-            without it. See https://zapclaw.app/docs.html#brazil-ninth-digit.
+            whose 9th digit is followed by 1 to 5 comes with its 13 digits
+            (`5511943210987`), here and everywhere else, also when the request
+            wrote it without that digit and your number already knew the mobile.
+            One whose 9th digit is followed by 6 to 9 comes without it, whatever
+            its area code: a send to `5511987654321` answers `551187654321`.
+            ZapClaw still sends to Meta with the 9th digit, and both forms reach
+            the same person. The `from` of a message.received webhook and the
+            `recipient_id` of a message.status carry the number as Meta sends it,
+            which keeps the 9th digit for some area codes, so match these numbers
+            by comparing them without it. See
+            https://zapclaw.app/docs.html#brazil-ninth-digit.
         contactUserId:
           type: string
           nullable: true
@@ -5281,16 +5518,17 @@ components:
           nullable: true
           description: >
             What the message says. Null when it has no text (a template can
-            have none) and when the organization kept no message content for
-            it (`contentStored` false). In a send's own answer it is the
+            have none) and when the organization does not keep its content, or
+            no longer does (`contentStored` false). In a send's own answer it is the
             content the request carried, whatever was stored.
         contentStored:
           type: boolean
           description: >
-            False for a message stored while the organization kept no message
-            content (message retention 0), or whose content was deleted when
-            the owner applied 0 to what was already stored: its `content` is
-            null on every read. True for every other message. A send's own
+            False for a message whose content is not stored: it arrived while
+            the organization kept no message content (message retention 0),
+            its day was over (message retention 1), or the owner applied
+            either to what was already stored. Its `content` is null then, on
+            every read. True for every other message. A send's own
             answer carries it too, with `content` still echoing the request.
           example: true
         wamid: { type: string, nullable: true, description: Meta message id }
@@ -5317,7 +5555,7 @@ components:
           nullable: true
           description: >
             The ZapClaw code of `metaErrorCode` when that code has an action
-            under Error.code (the twenty-one common Meta refusals and
+            under Error.code (the twenty-two common Meta refusals and
             ACCESS_TOKEN_INVALID), the same `code` a refused send answers with,
             except NUMBER_QUALITY_LIMITED (131048), which a send answers 429
             without a code. Null otherwise. Worked out each time the message is
@@ -5336,6 +5574,24 @@ components:
             number with the contact.
         sentAt: { type: string, format: date-time, nullable: true }
         createdAt: { type: string, format: date-time }
+        mediaId:
+          type: string
+          nullable: true
+          description: >
+            Meta's id of the file of the message. Null on a message without a
+            file and on a file sent through ZapClaw. Answered by the message
+            list and by the read of one message, not by a send.
+          example: "1029384756102938"
+        mediaUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: >
+            The address that downloads that file, GET /api/v1/media/{mediaId},
+            requested with the same API key for as long as Meta keeps the file
+            (about 30 days). It is what the webhook carries as `media_url`. Null
+            whenever `mediaId` is null, and answered where `mediaId` is.
+          example: https://api.zapclaw.app/api/v1/media/1029384756102938
 
     MessageResponse:
       type: object
@@ -5388,8 +5644,12 @@ components:
             the same kind, created after the last refusal, that Meta reports
             delivered or read (to that country for COUNTRY_RESTRICTED), or, for
             ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only,
-            a health read whose overall status is AVAILABLE. A 201 never closes
-            one. The organization's owner is emailed once per problem, until it
+            a health read in which the part that showed the cause no longer
+            reports it, whatever the overall status. BUSINESS_PAYMENT_ISSUE also
+            closes when a read no longer shows Meta's payment code 141006 after
+            one that did, ACCOUNT_LOCKED and POLICY_BLOCKED when Meta reinstates
+            the account, and TEMPLATE_CLASSIFICATION_LIMITED when Meta ends its
+            limit on Utility messages. A 201 never closes one. The organization's owner is emailed once per problem, until it
             closes and opens again. An empty array does not mean Meta will
             accept the next send. See
             https://zapclaw.app/docs.html#account-problems.
@@ -5937,7 +6197,8 @@ components:
             False once the delivery no longer holds its payload. Under a
             message retention of 0 (no content kept), a delivered event has its
             payload and your endpoint's answer cleared as soon as it is
-            delivered, or when the owner applies 0 to what is already stored.
+            delivered; under 1, a day after the event was recorded; and when
+            the owner applies either to what is already stored.
             Such a delivery cannot be resent. True for every other delivery.
         createdAt:
           type: string
@@ -5993,6 +6254,13 @@ components:
 
                 A failed attempt answered with a status outside 4xx and 5xx,
                 such as a redirect with no address to follow, carries null.
+            resentOk:
+              type: boolean
+              description: >
+                `true` on a failed delivery whose resend was delivered, so the
+                event reached your endpoint after all; `false` on every other
+                delivery. The bulk resend skips it, as it skips any delivery
+                that already has a resend.
             failureCode: { $ref: "#/components/schemas/WebhookFailureCode" }
             failureRawCode: { $ref: "#/components/schemas/WebhookFailureRawCode" }
       example:
@@ -6003,6 +6271,7 @@ components:
         status: failed
         isRedelivery: false
         contentStored: true
+        resentOk: false
         createdAt: "2026-10-20T13:02:11.000Z"
         integrationMode: native
         reason: no_answer
@@ -6084,8 +6353,8 @@ components:
                 message.received or message.echo that waited carries the
                 optional `held` object), Meta's envelope for a meta.webhook
                 delivery of a Chatwoot or Meta format destination. Null
-                when `contentStored` is false: delivered while the organization
-                kept no message content (message retention 0).
+                when `contentStored` is false: delivered, and the content is not
+                kept, or no longer is (message retention 0 or 1).
             responseBody:
               type: string
               nullable: true
@@ -6189,7 +6458,7 @@ components:
         ids:
           type: array
           items: { type: string, format: uuid }
-          description: Delivery ids to resend. Entries that are not delivery ids are dropped.
+          description: Delivery ids to resend, at most 500. Entries that are not delivery ids are dropped.
         status:
           type: string
           enum: [pending, success, failed, retrying]
@@ -6236,8 +6505,9 @@ components:
         its 410, 429, 502 (with `meta_status`) or 503. The template writes
         (`POST /send/templates`, `POST /send/templates/{id}`,
         `POST /send/templates/recreate`) carry `code`, null when there is
-        none, and `action`, without `meta_code`. The keys never change an
-        HTTP status.
+        none, and `action`, without `meta_code`, and add `meta_subcode` when
+        Meta refused the template with one. The keys never change an HTTP
+        status.
 
         For an AI agent key, a refusal of the send guard carries `code` (one
         of AgentRefusalCode) and the fields of AgentErrorFields that apply.
@@ -6256,15 +6526,16 @@ components:
             few lower case codes kept as they are, among them
             `message_quota_exceeded` and `credit_balance_depleted` (the two 402
             codes of a send), `client_message_limit_reached` (a 403 of a send),
-            `client_seat_required` (the 402 of a client past the paid seats of
-            an Agency), `webhook_on_hold` and
+            `client_payment_required` and `client_seat_required` (the two 402
+            codes of a client an Agency could not pay for), `webhook_on_hold` and
             `content_not_stored`. Codes derived from Meta
             refusals, answered 400 with an `action` appended to `error`, except
             on the media upload and download, which keep their own statuses and
             text: INVALID_PARAMETER
             (100), MISSING_PARAMETER (131008), INVALID_PARAMETER_VALUE (131009),
             MESSAGE_UNDELIVERABLE (131026), MARKETING_HELD_BY_META (131049),
-            CONTACT_OPTED_OUT (131050), UNSUPPORTED_MESSAGE_TYPE (131051),
+            CONTACT_OPTED_OUT (131050), CONVERSATION_NOT_OWNED (131070),
+            UNSUPPORTED_MESSAGE_TYPE (131051),
             MEDIA_DOWNLOAD_FAILED (131052), MEDIA_UPLOAD_FAILED (131053),
             TEMPLATE_PARAMETER_COUNT_MISMATCH (132000),
             TEMPLATE_PARAMETER_FORMAT_MISMATCH (132012), ACCOUNT_LOCKED (131031),
@@ -6303,6 +6574,17 @@ components:
             is Meta's own error code, forwarded so you can branch on it without
             parsing the message. Example: `131047` (24-hour window closed).
           example: 131047
+        meta_subcode:
+          type: integer
+          description: >
+            Template writes only (create, edit, copy and recreate): Meta's own
+            `error_subcode`, present when Meta refused the template and sent
+            one. Meta answers most template refusals with the same code, and
+            not always in English, so this number is what tells one rule from
+            another. Example: `2388299`, a variable at the very start or end of
+            the text. On a create it also comes in each entry of `failed`, and
+            on a copy in each failed entry of `results`.
+          example: 2388299
         meta_status:
           type: integer
           description: >
@@ -6383,6 +6665,29 @@ components:
           items: { $ref: "#/components/schemas/HoldReasonCode" }
       example:
         error: "from, to and text are required"
+
+    TemplateNumberFailure:
+      type: object
+      description: >
+        One number that did not get the template, in the `failed` of
+        `POST /send/templates`.
+      properties:
+        accountId: { type: string, format: uuid }
+        phoneNumberId: { type: string }
+        error: { type: string }
+        code:
+          type: string
+          nullable: true
+          description: The code of the refusal, null when there is none.
+        action:
+          type: string
+          description: What to do next, on the refusals that have one.
+        meta_subcode:
+          type: integer
+          description: >
+            Meta's `error_subcode` of the refusal, when Meta sent one. Absent
+            otherwise.
+          example: 2388299
 
     Reason:
       type: object
@@ -7147,6 +7452,92 @@ components:
     AdminWebhook:
       { type: "object", properties: { mode: { type: "string", enum: ["native", "chatwoot", "meta"] }, url: { type: "string" }, events: { type: "array", items: { type: "string" } }, isActive: { type: "boolean" }, secretPreview: { type: "string", example: "whsec_a1b2", description: "whsec_ and 4 characters. The secret itself is never in a read." } } }
 
+    AdminClientHealth:
+      type: object
+      description: "One active client: its connected numbers, where its messages go and what it moved today."
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        externalId: { type: string, nullable: true, description: "Your own id for the client, when it has one." }
+        accounts:
+          type: array
+          description: "The connected numbers, and the ones whose connection was lost (see restriction). Empty when the client has none. A paused number is not here: pausedAccounts counts it."
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              wabaId: { type: string }
+              phoneNumberId: { type: string }
+              displayName: { type: string, nullable: true }
+              displayPhoneNumber: { type: string, nullable: true }
+              label: { type: string, nullable: true }
+              qualityRating: { type: string, nullable: true }
+              isCoex: { type: boolean, description: "Whether the WhatsApp Business app keeps working on the phone." }
+              status: { type: string, enum: [active, in_review] }
+              tokenHealth: { type: string, enum: [ok, expiring, expired, revoked], description: "The client's authorization at Meta. expired and revoked: it was lost, and a new connect link for the same number restores it." }
+              tokenDegradedSince: { type: string, format: date-time, nullable: true }
+              businessVerificationStatus: { type: string, nullable: true, description: "Meta's verification of the business that owns the number." }
+              restriction: { type: string, nullable: true, description: "Why the number can do nothing now, or null. ACCOUNT_DELETED, ACCOUNT_OFFBOARDED and PHONE_NUMBER_DELETED: the connection was lost, and a new connect link for the same number restores it. DISABLE, DISABLED_UPDATE and ACCOUNT_REVIEW_REJECTED: Meta disabled the account." }
+              restrictionReason: { type: string, nullable: true, description: "The restriction in words." }
+              restrictions:
+                type: array
+                description: "The restrictions of Meta that take away one capability until a date."
+                items: { type: object, properties: { type: { type: string }, blocks: { type: array, items: { type: string } }, expiresAt: { type: string, format: date-time, nullable: true }, remediation: { type: string, nullable: true } } }
+              registrationPending: { type: boolean, description: "Meta has not finished registering the number, so it neither sends nor receives yet." }
+              connectionSource: { type: string, enum: [dashboard, client_link] }
+              connectedAt: { type: string, format: date-time }
+              accountProblems: { type: array, items: { $ref: "#/components/schemas/AccountProblem" } }
+              metaHealth: { allOf: [{ $ref: "#/components/schemas/NumberHealth" }], nullable: true }
+              metaNotices: { type: object, nullable: true, description: "Notices of Meta about the number that the dashboard shows." }
+        suspendedAccounts: { type: integer, description: "Numbers over the plan's allowance, which do not work until there is room." }
+        pausedAccounts: { type: integer, description: "Numbers a person paused in the dashboard." }
+        receive:
+          type: array
+          description: "The destinations of the client's messages."
+          items:
+            type: object
+            properties:
+              mode: { type: string, enum: [native, chatwoot, meta] }
+              host: { type: string, nullable: true, description: "The host of the address, never the whole address." }
+              isActive: { type: boolean }
+              deliveryPausedSince: { type: string, format: date-time, nullable: true, description: "Since when ZapClaw keeps the events, because the address stopped answering." }
+              pausedEvents: { type: integer, description: "How many events that pause keeps." }
+              heldSince: { type: string, format: date-time, nullable: true, description: "Since when a person paused the destination, keeping its events." }
+              firstSuccessAt: { type: string, format: date-time, nullable: true }
+              lastTestOk: { type: boolean, nullable: true }
+              consecutiveFailures: { type: integer }
+        apiKeys: { type: integer, description: "Active API keys of the client." }
+        everUsedApiKey: { type: boolean }
+        receivedToday: { type: integer }
+        sentToday: { type: integer }
+        sentByOriginToday: { type: object, description: "sentToday by who sent it.", properties: { api: { type: integer }, dashboard: { type: integer }, agent: { type: integer }, inbox: { type: integer }, chatwoot: { type: integer } } }
+
+    AdminUsageByClient:
+      type: object
+      properties:
+        period:
+          type: object
+          description: "The month the figures are of."
+          properties:
+            start: { type: string, format: date-time }
+            end: { type: string, format: date-time, nullable: true }
+            current: { type: boolean, description: "Whether it is the open month, whose figures still grow." }
+        clients:
+          type: array
+          items:
+            type: object
+            properties:
+              tenantId: { type: string, format: uuid, description: "The client's id, the same as id in the client routes." }
+              name: { type: string }
+              externalId: { type: string, nullable: true, description: "Your own id for the client, when it has one." }
+              status: { type: string, enum: [active, suspended, archived] }
+              messagesInbound: { type: integer }
+              messagesOutbound: { type: integer }
+              messagesTotal: { type: integer }
+              peakNumbers: { type: integer, description: "The most numbers the client had connected in the month." }
+              limit: { type: object, nullable: true, description: "The client's usage limit in the open month, when it has one." }
+        total: { type: object, description: "The sum of the clients listed.", properties: { messagesInbound: { type: integer }, messagesOutbound: { type: integer }, messagesTotal: { type: integer } } }
+
     AdminUsageLimits:
       type: object
       properties:
@@ -7216,6 +7607,42 @@ components:
         recipients: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, email: { type: string }, state: { type: string, enum: [active, unsubscribed, inactive] }, lastSentAt: { type: string, format: date-time, nullable: true } } } }
         alertsThisCycle: { type: array, items: { type: object, properties: { percent: { type: integer }, limitValue: { type: integer }, reachedAt: { type: string, format: date-time }, agencyEmails: { type: integer }, clientEmails: { type: integer }, outcome: { type: string, nullable: true } } } }
 
+    AdminClientCharge:
+      { type: "object", nullable: true, description: "What this call charged to the card on file for the client's place, or null when it charged nothing.", properties: { purchaseId: { type: "string", format: "uuid" }, amountCents: { type: "integer", nullable: true }, currency: { type: "string", nullable: true, enum: ["BRL", "USD", null] } } }
+
+    AdminClientSeatPurchase:
+      { type: "object", nullable: true, description: "Null when the clients fit in the places already paid: nothing was charged, and this Idempotency-Key never buys.", properties: { id: { type: "string", format: "uuid" }, status: { type: "string", enum: ["applied"], description: "The purchase is paid." }, seatsBefore: { type: "integer", description: "The extra clients the subscription covered before." }, seatsAfter: { type: "integer", description: "The extra clients it covers now." }, amountCents: { type: "integer", nullable: true, description: "What was charged." }, currency: { type: "string", nullable: true }, createdAt: { type: "string", format: "date-time" } } }
+
+    AdminClientSeatQuote:
+      { type: "object", properties: { add: { type: "integer" }, seatsBefore: { type: "integer", description: "The extra clients the subscription covers now." }, seatsAfter: { type: "integer", description: "The extra clients it would cover." }, included: { type: "integer", description: "The clients the plan includes." }, active: { type: "integer", description: "The active clients now." }, amountDueCents: { type: "integer", description: "What the purchase would charge today." }, currency: { type: "string" }, cycle: { type: "string", enum: ["monthly", "annual"] }, seatsRecurringCents: { type: "integer", nullable: true, description: "What the extra clients cost at each renewal, all of them." }, subscriptionRecurringCents: { type: "integer", nullable: true, description: "What the whole subscription costs at each renewal." }, renewsAt: { type: "string", format: "date-time", nullable: true } } }
+
+    AdminClientSeats:
+      type: object
+      description: "The places for clients on the subscription. On a plan with a fixed number of clients, sells: false and nothing else."
+      properties:
+        sells: { type: boolean, description: "Whether the plan takes clients past the ones it includes." }
+        included: { type: integer, description: "The clients the plan includes." }
+        active: { type: integer, description: "The active clients now." }
+        seatsOnSubscription: { type: integer, description: "The extra clients the next renewal charges." }
+        seatsInForce: { type: integer, description: "The extra clients already paid until the renewal." }
+        freeSeats: { type: integer, description: "How many clients can be created now with nothing to pay." }
+        cycle: { type: string, enum: [monthly, annual] }
+        currency: { type: string, enum: [BRL, USD] }
+        tiers:
+          type: array
+          description: "The price of an extra client per cycle, by its number in the account. Each price covers only the clients of its range."
+          items:
+            type: object
+            properties:
+              upTo: { type: integer, nullable: true, description: "The last client this price covers, counting the ones the plan includes: 20 is the 20th client of the account. Null on the last range." }
+              cents: { type: integer, description: "What each extra client of the range costs per cycle." }
+        seatsRecurringCents: { type: integer, nullable: true }
+        subscriptionRecurringCents: { type: integer, nullable: true, description: "What the next renewal charges: the plan and the extra clients." }
+        renewsAt: { type: string, format: date-time, nullable: true }
+        purchasable: { type: boolean, description: "Whether a place can be bought now." }
+        unavailableReason: { type: string, nullable: true, description: "Why not: the reasons of client_seat_required." }
+        openPurchase: { type: object, nullable: true, description: "The purchase that waits for its payment. A person completes it, or cancels it, on Plan and usage.", properties: { id: { type: string, format: uuid }, status: { type: string, enum: [requested, pending_payment] }, fromSeats: { type: integer }, toSeats: { type: integer }, amountDueCents: { type: integer, nullable: true }, currency: { type: string, nullable: true }, paymentIssue: { type: string, nullable: true, enum: [authentication_required, card_declined] }, createdAt: { type: string, format: date-time } } }
+
     AdminEventEndpoint:
       { type: "object", properties: { id: { type: "string", format: "uuid" }, url: { type: "string" }, events: { type: "array", items: { type: "string" } }, isActive: { type: "boolean" }, secretPreview: { type: "string" }, consecutiveFailures: { type: "integer" }, deliveryPausedSince: { type: "string", format: "date-time", nullable: true }, lastSuccessAt: { type: "string", format: "date-time", nullable: true }, createdAt: { type: "string", format: "date-time" }, updatedAt: { type: "string", format: "date-time" } } }
 
@@ -7229,10 +7656,10 @@ components:
       { type: "object", properties: { event: { type: "string", enum: ["client_link.used", "client_link.expired", "client_link.issue", "number.connected", "number.disconnected", "number.restricted", "number.unrestricted", "client.suspended", "admin_key.created", "admin_key.revoked"] }, id: { type: "string", format: "uuid", description: "The delivery id, also the id to deduplicate on: a retry or a resend carries the same one." }, createdAt: { type: "string", format: "date-time" }, organizationId: { type: "string", format: "uuid" }, data: { type: "object", description: "client_link.used: clientId, clientExternalId, linkId, reference and number { id, phoneNumberId, wabaId, displayPhoneNumber }. client_link.expired: clientId, linkId, reference. client_link.issue: clientId, linkId, code. number.connected: clientId, number. number.disconnected: clientId, number, reason (user, client_removal, ops or partner_removed). number.restricted and number.unrestricted: clientId, number, restriction { scope, types }, where scope is capability (types lists what Meta took away, empty on number.unrestricted) or account (the whole account; types holds the one reason, empty on number.unrestricted). client.suspended: clientId. test: message, sent by the test route only. admin_key.created and admin_key.revoked: keyPrefix, name." } }, required: ["event", "id", "createdAt", "organizationId", "data"], description: "The body of a request to the account events webhook. It carries an X-ZapClaw-Signature header, sha256= and the HMAC-SHA256 of the raw body keyed with the endpoint's own secret. Answer any 2xx; a failure, a timeout of 10 seconds or an unreachable address is retried 0, 30 and 120 seconds after the failure." }
 
     AdminErrorCode:
-      { type: "string", enum: ["KEY_EXPIRED", "KEY_IN_URL", "ACCOUNT_DELETED", "KEY_SCOPE", "IP_NOT_ALLOWED", "KEY_CREATOR_NOT_ADMIN", "AGENCY_ONLY", "CLIENT_SUSPENDED", "CLIENT_ARCHIVED", "CLIENT_REQUIRED", "CLIENT_NOT_FOUND", "NUMBER_NOT_FOUND", "KEY_NOT_FOUND", "LINK_NOT_FOUND", "CONFIRM_REQUIRED", "CONFIRM_MISMATCH", "INVALID_REQUEST", "CLIENT_NAME_TAKEN", "TERMS_REQUIRED", "RETURN_URL_NOT_REGISTERED", "CHATWOOT_NOT_CONFIGURED", "NUMBER_CONNECTED", "CLIENT_DAILY_LIMIT", "CLIENT_LAST_ACTIVE", "EXTERNAL_ID_TAKEN", "IDEMPOTENCY_KEY_INVALID", "IDEMPOTENCY_KEY_REUSED", "IDEMPOTENCY_IN_PROGRESS", "IDEMPOTENCY_UNAVAILABLE", "CLIENT_LINKS_BLOCKED", "EMAIL_NOT_VERIFIED", "SETUP_REQUIRED", "LINK_LIMIT_REACHED", "NUMBER_IN_ANOTHER_CLIENT", "LINK_EXISTS_FOR_NUMBER", "LINK_UNAVAILABLE", "LINK_NOT_EXTENDABLE", "LINK_NOT_OPEN", "LINK_BUSY", "LINK_NOT_REPLACEABLE", "NAME_NOT_ALLOWED", "RETURN_URL_INVALID", "LINK_SERVICE_PAUSED", "PHONE_NUMBER_NOT_FOUND", "WEBHOOK_INACTIVE", "WEBHOOK_ON_HOLD", "RETRY_TOO_SOON", "ACCOUNT_EVENT_NOT_FOR_CHATWOOT", "CONTENT_NOT_STORED", "EVENT_ENDPOINT_NOT_FOUND", "EVENT_DELIVERY_NOT_FOUND", "SECRET_UNREADABLE", "WEBHOOK_NOT_FOUND", "DELIVERY_NOT_FOUND", "NUMBER_NOT_CONNECTED", "NUMBER_RECONNECT_REQUIRED", "META_ERROR", "LIMIT_INVALID", "ALERTS_INVALID", "ALERT_PERCENT_DUPLICATE", "LANGUAGE_INVALID", "RECIPIENT_INVALID", "RECIPIENTS_TOO_MANY", "CLIENT_ALERT_WITHOUT_RECIPIENT"], description: "The codes of the admin key and the admin routes. Every one is upper case. A few plan caps keep their lower case code (clients_limit_reached, numbers_limit_reached, api_keys_limit_reached), as on the dashboard routes, and a few refusals carry no code (the 429 of a health check read minutes ago, and the limiter's 429)." }
+      { type: "string", enum: ["KEY_EXPIRED", "KEY_IN_URL", "ACCOUNT_DELETED", "KEY_SCOPE", "IP_NOT_ALLOWED", "KEY_CREATOR_NOT_ADMIN", "AGENCY_ONLY", "CLIENT_SUSPENDED", "CLIENT_ARCHIVED", "CLIENT_REQUIRED", "CLIENT_NOT_FOUND", "NUMBER_NOT_FOUND", "KEY_NOT_FOUND", "LINK_NOT_FOUND", "CONFIRM_REQUIRED", "CONFIRM_MISMATCH", "INVALID_REQUEST", "CLIENT_NAME_TAKEN", "TERMS_REQUIRED", "RETURN_URL_NOT_REGISTERED", "CHATWOOT_NOT_CONFIGURED", "NUMBER_CONNECTED", "CLIENT_DAILY_LIMIT", "RATE_LIMITED", "CLIENT_LAST_ACTIVE", "EXTERNAL_ID_TAKEN", "IDEMPOTENCY_KEY_INVALID", "IDEMPOTENCY_KEY_REQUIRED", "IDEMPOTENCY_KEY_REUSED", "IDEMPOTENCY_IN_PROGRESS", "IDEMPOTENCY_UNAVAILABLE", "CLIENT_LINKS_BLOCKED", "EMAIL_NOT_VERIFIED", "SETUP_REQUIRED", "LINK_LIMIT_REACHED", "NUMBER_IN_ANOTHER_CLIENT", "LINK_EXISTS_FOR_NUMBER", "LINK_UNAVAILABLE", "LINK_NOT_EXTENDABLE", "LINK_NOT_OPEN", "LINK_BUSY", "LINK_NOT_REPLACEABLE", "NAME_NOT_ALLOWED", "RETURN_URL_INVALID", "LINK_SERVICE_PAUSED", "PHONE_NUMBER_NOT_FOUND", "WEBHOOK_INACTIVE", "WEBHOOK_ON_HOLD", "RETRY_TOO_SOON", "ACCOUNT_EVENT_NOT_FOR_CHATWOOT", "CONTENT_NOT_STORED", "EVENT_ENDPOINT_NOT_FOUND", "EVENT_DELIVERY_NOT_FOUND", "SECRET_UNREADABLE", "WEBHOOK_NOT_FOUND", "DELIVERY_NOT_FOUND", "NUMBER_NOT_CONNECTED", "NUMBER_RECONNECT_REQUIRED", "META_ERROR", "LIMIT_INVALID", "ALERTS_INVALID", "ALERT_PERCENT_DUPLICATE", "LANGUAGE_INVALID", "RECIPIENT_INVALID", "RECIPIENTS_TOO_MANY", "CLIENT_ALERT_WITHOUT_RECIPIENT", "CLIENT_SEATS_NOT_SOLD", "PERIOD_INVALID", "PERIOD_NOT_FOUND", "client_payment_required", "client_seat_required", "client_payment_in_progress", "client_price_above_max", "client_purchase_ended", "client_purchase_limit", "billing_unavailable"], description: "The codes of the admin key and the admin routes. They are upper case, except the ones about paying for a client (client_payment_required, client_seat_required, client_payment_in_progress, client_price_above_max, client_purchase_ended, client_purchase_limit and billing_unavailable) and a few plan caps (clients_limit_reached, numbers_limit_reached, api_keys_limit_reached), which keep their lower case code, as on the dashboard routes. A few refusals carry no code (the 429 of a health check read minutes ago, and the limiter's 429)." }
 
     AdminError:
-      { allOf: [{ "$ref": "#/components/schemas/Error" }], type: "object", description: "The error body of the admin API: error, a stable code to branch on, and, where they apply, field (INVALID_REQUEST), scope (KEY_SCOPE), clientId (CLIENT_NAME_TAKEN) and retryAfterSeconds (a 429 that says when to retry).", properties: { code: { "$ref": "#/components/schemas/AdminErrorCode" }, field: { type: "string" }, scope: { type: "string" }, clientId: { type: "string", format: "uuid" }, retryAfterSeconds: { type: "integer", description: "On CLIENT_DAILY_LIMIT, and on the 429 of a health check read minutes ago: seconds until it is worth retrying." } } }
+      { allOf: [{ "$ref": "#/components/schemas/Error" }], type: "object", description: "The error body of the admin API: error, a stable code to branch on, and, where they apply, field (INVALID_REQUEST), scope (KEY_SCOPE), clientId (CLIENT_NAME_TAKEN) and retryAfterSeconds (an answer that says when to retry).", properties: { code: { "$ref": "#/components/schemas/AdminErrorCode" }, field: { type: "string" }, scope: { type: "string" }, clientId: { type: "string", format: "uuid" }, retryAfterSeconds: { type: "integer", description: "On CLIENT_DAILY_LIMIT, client_purchase_limit, client_payment_in_progress, billing_unavailable, and the 429 of a health check read minutes ago: seconds until it is worth retrying." } } }
 
   responses:
     BadRequest:
@@ -7246,12 +7673,27 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
     TemplateBadRequest:
       description: |
-        Invalid request, or unknown "from" number.
+        Invalid request, unknown "from" number, or a template Meta refused.
 
         With `code: "TEMPLATE_NAME_TOO_LONG"`, the template name (`newName`
         on a recreate) is longer than 255 characters. It is refused before
         anything reaches Meta, so nothing was created or deleted: submit it
         under a shorter name.
+
+        Three codes are about the file behind `headerMediaUrl`. ZapClaw
+        decides them before it submits anything to Meta, so nothing was
+        created, changed or deleted:
+
+        - `HEADER_MEDIA_UNREACHABLE`: the link gave no file. It is not a valid
+          public https URL, does not answer, takes more than 20 seconds to
+          give the file, answers with a status outside 2xx (redirects are
+          followed) or returns an empty file.
+        - `HEADER_MEDIA_TOO_LARGE`: the file is over 100 MB.
+        - `HEADER_MEDIA_TYPE_UNSUPPORTED`: the file is not one the header
+          takes (JPEG or PNG for IMAGE, MP4 for VIDEO, PDF for DOCUMENT).
+
+        When Meta refused the template, `meta_subcode` carries Meta's
+        `error_subcode`, if Meta sent one.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -7610,7 +8052,9 @@ components:
         the text a person would type; CLIENT_REQUIRED, on a public route, says an
         agency with several clients needs X-Client-Id; INVALID_FILTER, a filter of
         the activity log; RETURN_URL_INVALID, a return address that is not https;
-        IDEMPOTENCY_KEY_INVALID, an Idempotency-Key over 255 characters.
+        IDEMPOTENCY_KEY_INVALID, an Idempotency-Key over 255 characters (200 on a
+        purchase of places, with no spaces); IDEMPOTENCY_KEY_REQUIRED, a purchase
+        of places without one; PERIOD_INVALID, a usage period that is not a date.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/AdminError" }
@@ -7631,17 +8075,39 @@ components:
         AGENCY_ONLY (a client route on a personal account), CLIENT_SUSPENDED and
         CLIENT_ARCHIVED (the client named cannot act), CLIENT_LINKS_BLOCKED
         (ZapClaw blocked connect links for the account), EMAIL_NOT_VERIFIED (the
-        owner's email is not confirmed), or a plan limit such as
+        person who created the admin key has not confirmed their email), CLIENT_SEATS_NOT_SOLD (a purchase of
+        places on a plan with a fixed number of clients), or a plan limit such as
         `clients_limit_reached`, `numbers_limit_reached` or `api_keys_limit_reached`.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/AdminError" }
-    AdminSeatRequired:
+    AdminClientPaymentRequired:
       description: >
-        `client_seat_required`: on an Agency account, a client past the clients
-        the plan includes needs a seat already paid on the subscription. The
-        admin API never charges a card, so a person adds the client in the
-        dashboard, and then the call works.
+        The payment for a client past the ones the subscription covers did not go
+        through, so nothing was charged, created or reactivated. Two codes.
+
+
+        `client_payment_required`: the card on file was asked and the payment was
+        not completed. `reason` is `card_declined`, `authentication_required` (the
+        bank asks for a confirmation) or `payment_refused`. A person completes it
+        in the dashboard, on Plan and usage (`dashboardUrl`). The owners and admins
+        get an email when it is a purchase an admin key asked for. Repeat the call
+        after that: it goes on with nothing more to pay. Until then the repeat, and
+        the creation of any other client that needs a new place, answer the same 402
+        and do not try the card again. A purchase that a person cancels, that nobody
+        completes within a day or that answered `payment_refused` is over: the next
+        call buys again and tries the card.
+
+
+        `client_seat_required`: the subscription cannot take a client now, and the
+        card was not asked. `reason` is `payment_due` (an invoice of the
+        subscription is due), `plan_ending` (it is set to end) or `plan_not_active`,
+        the three a person solves on Plan and usage; `price_not_confirmed`, which ends
+        when a person adds the next client in the dashboard, where the price is shown
+        before it is charged; `deletion_requested` (the account is scheduled for
+        deletion); or one to contact support about if it goes on: `no_subscription`
+        (the plan is not on a card subscription), `courtesy_held`,
+        `billing_not_configured` and `seat_price_unavailable`.
       content:
         application/json:
           schema:
@@ -7649,12 +8115,24 @@ components:
               - $ref: "#/components/schemas/AdminError"
               - type: object
                 properties:
-                  code: { type: string, enum: [client_seat_required] }
-                  included: { type: integer, description: "The clients the plan includes." }
-                  seatsInForce: { type: integer, description: "The seats paid for on the subscription." }
-                  used: { type: integer, description: "The active clients counted now." }
-                  limit: { type: integer, description: "The most clients the account can have now: included plus seats in force." }
+                  code: { type: string, enum: [client_payment_required, client_seat_required] }
+                  reason: { type: string, enum: [card_declined, authentication_required, payment_refused, payment_due, plan_ending, plan_not_active, no_subscription, deletion_requested, courtesy_held, billing_not_configured, seat_price_unavailable, price_not_confirmed] }
+                  purchaseId: { type: string, format: uuid, nullable: true, description: "On client_payment_required: the purchase." }
+                  amountDueCents: { type: integer, nullable: true, description: "On client_payment_required: what the purchase costs." }
+                  dashboardUrl: { type: string, description: "On client_payment_required: the page where a person completes it." }
+                  included: { type: integer, description: "On client_seat_required: the clients the plan includes." }
+                  seatsInForce: { type: integer, description: "On client_seat_required: the extra clients already paid until the renewal." }
+                  used: { type: integer, description: "On client_seat_required: the active clients counted now." }
+                  limit: { type: integer, description: "On client_seat_required: the most clients the account can have now, included plus paid." }
                   currency: { type: string, nullable: true, description: "The currency of the subscription, or null." }
+          example:
+            error: "The card on file was declined, so nothing was charged and nothing was added. Complete the payment in the dashboard, on Plan and usage, with this card or another one, and then repeat this call."
+            code: client_payment_required
+            reason: card_declined
+            purchaseId: "0f6d3f0c-5d0e-4a53-8b8f-0e8a4c1f2a77"
+            amountDueCents: 667
+            currency: USD
+            dashboardUrl: "https://app.zapclaw.app/billing"
     AdminNotFound:
       description: >
         CLIENT_NOT_FOUND, NUMBER_NOT_FOUND, KEY_NOT_FOUND or LINK_NOT_FOUND: not
@@ -7664,7 +8142,8 @@ components:
         PHONE_NUMBER_NOT_FOUND (the number a Chatwoot or Meta format test names). A webhook mode
         that does not exist, or a mode with no webhook set, answers 404
         WEBHOOK_NOT_FOUND. A delivery that is not the client's (or a malformed id) answers 404
-        DELIVERY_NOT_FOUND. When the Admin API is not switched on for the platform, every admin
+        DELIVERY_NOT_FOUND. A usage period that is not the start of one of your months answers
+        404 PERIOD_NOT_FOUND. When the Admin API is not switched on for the platform, every admin
         route answers 404 route not found.
       content:
         application/json:
@@ -7682,7 +8161,12 @@ components:
         and CONTENT_NOT_STORED. A disconnect of a number that is neither
         connected nor disconnected answers NUMBER_NOT_CONNECTED, and a health
         check of a number that must renew its connection first answers
-        NUMBER_RECONNECT_REQUIRED.
+        NUMBER_RECONNECT_REQUIRED. About paying for an extra client:
+        `client_payment_in_progress` (its payment is still being confirmed, or
+        another one of the account is; it carries `retryAfterSeconds`, a
+        `Retry-After` header and, when there is a purchase, its `purchaseId`, and
+        repeating the call goes on from there with no second charge), `client_price_above_max` (with `amountDueCents` and
+        `currency`) and `client_purchase_ended` (with `purchaseId` and `status`).
       content:
         application/json:
           schema: { $ref: "#/components/schemas/AdminError" }
@@ -7697,17 +8181,28 @@ components:
           schema: { $ref: "#/components/schemas/AdminError" }
     AdminUnavailable:
       description: >
-        LINK_SERVICE_PAUSED (connect links are paused for a moment) or
+        LINK_SERVICE_PAUSED (connect links are paused for a moment),
         IDEMPOTENCY_UNAVAILABLE (ZapClaw could not check the Idempotency-Key, so
-        it did nothing: retry with the same key).
+        it did nothing: retry with the same key) or `billing_unavailable` (the
+        payment provider did not answer, or takes no more charges in this minute,
+        so nothing was charged and nothing was created: repeat the call after
+        `Retry-After`).
       content:
         application/json:
           schema: { $ref: "#/components/schemas/AdminError" }
     AdminRateLimited:
       description: >
         Rate limit exceeded: 600 requests per 15 minutes per admin key on the
-        admin routes, or CLIENT_DAILY_LIMIT (100 clients created in 24 hours,
-        with `retryAfterSeconds`), or RETRY_TOO_SOON (a webhook retry while
+        admin routes, 300 new clients and 300 new client keys an hour, and 60
+        calls to quote or buy places in 15 minutes; CLIENT_DAILY_LIMIT (500
+        clients created in 24 hours, with `retryAfterSeconds`);
+        `client_purchase_limit` (the account had 15 charges for extra clients in 24
+        hours, paid or not, which stops the calls that charge for one client, or the 20 invoices a
+        day the payment provider takes on a subscription, which stops every purchase;
+        `limit` says which, and nothing was charged; at 15, buying the places of
+        several clients in one charge goes on before `retryAfterSeconds`); RATE_LIMITED (300
+        calls to create or replace a link in an hour with the same key); or
+        RETRY_TOO_SOON (a webhook retry while
         another attempt ran seconds ago). Retry-After, RateLimit-Limit,
         RateLimit-Remaining and RateLimit-Reset are sent.
       content:
