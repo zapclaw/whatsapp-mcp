@@ -2,6 +2,13 @@
 
 All notable changes to this package are listed here. The format follows Keep a Changelog and the project follows semantic versioning.
 
+## 2.1.1
+
+Keeps an assistant from sending a message twice when Meta accepted it and ZapClaw could not record it. What the tools accept does not change.
+
+- `whatsapp_send_text`, `whatsapp_send_template` and `whatsapp_send_media` answer `outcome: "indeterminate"` with `id: null` when the API reports an unknown delivery (202 `DELIVERY_INDETERMINATE`) and names no message. The result says whether Meta accepted the message, that there is no id to check and that it must not be sent again. Until now it was an `UNREACHABLE` error, which asks for a retry.
+- Three refusals of a template send have their own error code and next step. `MARKETING_MESSAGES_UNAVAILABLE`: Meta takes the account's marketing templates only through its Marketing Messages API, and the business has to accept the terms. `MARKETING_FILTERED_BY_META`: Meta did not deliver the message to this person because of the quality of the template. `TEMPLATE_SYNCING`: Meta is still preparing the template, nothing was sent and the same call works in a few minutes. Until now they were `INVALID_ARGUMENT`, with the next step cut short, or `UNREACHABLE`.
+
 ## 2.1.0
 
 Says why a message comes without its text when the organization keeps no message content in ZapClaw. A conversation whose content is kept answers as before.

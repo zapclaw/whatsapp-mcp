@@ -18,7 +18,7 @@
  *    an `isError` result from errors.ts. Only a dry run reports `would_refuse` as an outcome.
  * 5. NOTHING IS GUESSED AFTER A SEND. When the answer of a send that went out lacks a field, the
  *    result is filled from the call's own arguments instead of failing, because an error after a
- *    send invites a second one.
+ *    send invites a second one. An unknown delivery that names no message has `id: null`.
  *
  * `from` is optional for the model. The REST send routes need it, so when it is missing the
  * handler asks `GET /api/v1/key` and uses the number only if the connection has exactly one.
@@ -391,6 +391,20 @@ const HOLD_REASON_TEXT: Readonly<Record<string, string>> = {
 
 const holdReasonText = (code: string): string => HOLD_REASON_TEXT[code] ?? "A rule of this connection holds the send for a person.";
 
+/**
+ * What a model reads about a 202 DELIVERY_INDETERMINATE. The answer names no message when ZapClaw
+ * could not record the send, so there is no id to look up; it names the wamid only when Meta had
+ * accepted the message before that.
+ */
+const indeterminateText = (id: string | null, wamid: unknown): string => {
+  if (id !== null) {
+    return "Meta neither accepted nor refused this message, so it may have been delivered. Do not send it again; check whatsapp_get_send_status with this id.";
+  }
+  return typeof wamid === "string" && wamid !== ""
+    ? "Meta accepted this message, but ZapClaw could not record it, so there is no id to check. Do not send it again: the contact would receive it twice."
+    : "Meta neither accepted nor refused this message, so it may have been delivered. ZapClaw could not record it, so there is no id to check. Do not send it again: the contact could receive it twice.";
+};
+
 /** The answer of a real send (201, 200 or 202) turned into a result. */
 export const answerSend = async (
   res: ApiResult<unknown> & { readonly ok: true },
@@ -407,17 +421,17 @@ export const answerSend = async (
   }
   const message = isRecord(body) && isRecord(body["message"]) ? body["message"] : null;
   const id = message === null ? null : messageToolId(message["id"]);
-  if (id === null) return { ...toolError("UNREACHABLE").result };
   const summary = parseAgentSummary(body);
+  // Before the check on the id: this answer may name no message, and an error would invite a second send.
   if (res.status === 202 && isRecord(body) && body["code"] === "DELIVERY_INDETERMINATE") {
     return ok({
       outcome: "indeterminate",
       id,
       ...baseOutput(facts, summary, res.replayed),
-      message:
-        "Meta neither accepted nor refused this message, so it may have been delivered. Do not send it again; check whatsapp_get_send_status with this id.",
+      message: indeterminateText(id, body["wamid"]),
     } satisfies SendOutput);
   }
+  if (id === null) return { ...toolError("UNREACHABLE").result };
   // A text that went out was inside the window: the fallback says so when the answer did not.
   const base = baseOutput(facts, summary, res.replayed);
   return ok({

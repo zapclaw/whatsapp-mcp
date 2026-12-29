@@ -67,7 +67,10 @@ describe("every code of the M9 table", () => {
     ["TEMPLATE_NOT_FOUND", failure(400, "TEMPLATE_NOT_FOUND"), "TEMPLATE_NOT_FOUND", false],
     ["TEMPLATE_VARIABLES_INVALID", failure(400, "TEMPLATE_VARIABLES_INVALID"), "TEMPLATE_VARIABLES_INVALID", false],
     ["CONTACT_OPTED_OUT", failure(400, "CONTACT_OPTED_OUT"), "CONTACT_OPTED_OUT", false],
+    ["TEMPLATE_SYNCING", failure(503, "TEMPLATE_SYNCING"), "TEMPLATE_SYNCING", true],
     ["MARKETING_HELD_BY_META", failure(400, "MARKETING_HELD_BY_META"), "MARKETING_HELD_BY_META", true],
+    ["MARKETING_MESSAGES_UNAVAILABLE", failure(400, "MARKETING_MESSAGES_UNAVAILABLE"), "MARKETING_MESSAGES_UNAVAILABLE", false],
+    ["MARKETING_FILTERED_BY_META", failure(400, "MARKETING_FILTERED_BY_META"), "MARKETING_FILTERED_BY_META", false],
     ["HUMAN_ACTIVE", failure(422, "HUMAN_ACTIVE"), "HUMAN_ACTIVE", true],
     ["CROSS_CONTACT", failure(403, "CROSS_CONTACT"), "CROSS_CONTACT", true],
     ["NEW_CONTACT", failure(403, "NEW_CONTACT"), "NEW_CONTACT", false],
@@ -133,6 +136,32 @@ describe("Meta codes", () => {
 
   it("131050 becomes CONTACT_OPTED_OUT", () => {
     expect(mapApiFailure(failure(400, "CONTACT_OPTED_OUT", { metaCode: 131050 })).code).toBe("CONTACT_OPTED_OUT");
+  });
+
+  it("131063 says who accepts Meta's terms and where, whole, although the REST text is cut", () => {
+    const action =
+      "Meta takes the marketing templates of this account only through its Marketing Messages API, which needs the business to accept its terms. If that is not done, someone with full control of the business portfolio accepts them in WhatsApp Manager, in Overview, under Alerts. Then send again.";
+    const { error } = mapApiFailure(
+      failure(400, "MARKETING_MESSAGES_UNAVAILABLE", { error: `Marketing templates are off for this account. ${action}`, meta_code: 131063 }),
+    ).body;
+    expect(error.nextStep).toBe(action);
+    expect(error.message).toMatch(/^Marketing templates are off for this account\./);
+    expect(error.message).not.toContain("Then send again.");
+    expect(error.retryable).toBe(false);
+  });
+
+  it("131066 is about one template: no retry time, unlike 131049", () => {
+    const { error } = mapApiFailure(failure(400, "MARKETING_FILTERED_BY_META", { meta_code: 131066 }), { now }).body;
+    expect(error.nextStep).toContain("Do not repeat the same template to this person right away.");
+    expect(error.retryable).toBe(false);
+    expect("retryAfter" in error).toBe(false);
+  });
+
+  it("134101 is a template still in preparation, not an API out of reach: nothing was sent, wait a few minutes", () => {
+    const mapped = mapApiFailure(failure(503, "TEMPLATE_SYNCING", { meta_code: 134101 }));
+    expect(mapped.code).toBe("TEMPLATE_SYNCING");
+    expect(mapped.body.error.nextStep).toContain("Nothing was sent. Send it again in a few minutes.");
+    expect(mapped.body.error.retryable).toBe(true);
   });
 
   it("a Meta code under an unknown REST code maps by the Meta code", () => {

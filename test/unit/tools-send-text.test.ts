@@ -219,6 +219,47 @@ describe("whatsapp_send_text: real send", () => {
     expect(out["message"]).toMatch(/Do not send it again/);
   });
 
+  it("answers indeterminate with no id for a send Meta accepted and ZapClaw could not record", async () => {
+    // The API names the wamid and no message, so there is nothing to look up later.
+    const accepted = {
+      delivery: "unknown",
+      code: "DELIVERY_INDETERMINATE",
+      wamid: "wamid.HBgLFIXTURE0000000009",
+      warning:
+        "Meta accepted the message, but ZapClaw could not finish recording it. Do not send it again: repeat this call only with the same Idempotency-Key header, which returns this same answer instead of sending again.",
+    };
+    for (const replayed of [false, true]) {
+      const { request, result } = await run(sendTextTool, TEXT_ARGS, success(202, accepted, replayed));
+      expect(calls(request)).toHaveLength(1);
+      const out = structured(sendTextTool, result);
+      expect(out).toMatchObject({
+        outcome: "indeterminate",
+        id: null,
+        duplicate: replayed,
+        from: FROM,
+        contact: CONTACT,
+        kind: "text",
+        preview: TEXT_ARGS.text,
+        approval: null,
+        refusal: null,
+      });
+      expect(out["message"]).toMatch(/^Meta accepted this message/);
+      expect(out["message"]).toMatch(/Do not send it again/);
+      expect(out["message"]).toMatch(/there is no id to check/);
+    }
+  });
+
+  it("does not say Meta accepted an unknown delivery that names neither a message nor a wamid", async () => {
+    // What the API answers when Meta left the delivery unknown and its record could not be written.
+    const unknown = { delivery: "unknown", code: "DELIVERY_INDETERMINATE", meta_code: 131000, warning: "Something went wrong." };
+    const { result } = await run(sendTextTool, TEXT_ARGS, success(202, unknown));
+    const out = structured(sendTextTool, result);
+    expect(out).toMatchObject({ outcome: "indeterminate", id: null });
+    expect(out["message"]).toMatch(/neither accepted nor refused/);
+    expect(out["message"]).toMatch(/Do not send it again/);
+    expect(out["message"]).toMatch(/there is no id to check/);
+  });
+
   it("treats a send route that answers as a preflight (dry run only credential) as a dry run", async () => {
     const { result } = await run(sendTextTool, TEXT_ARGS, fromFixture("preflight-would-send-200.json"));
     expect(structured(sendTextTool, result)).toMatchObject({ outcome: "would_send", id: null });

@@ -40,7 +40,7 @@ The conversation tools read what ZapClaw stores. When the organization keeps no 
 
 ## Setup
 
-Every snippet below uses the major pin `@2`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@2.1.0`.
+Every snippet below uses the major pin `@2`, which takes compatible updates automatically. To receive no automatic updates, use the exact version form instead: `@zapclaw/whatsapp-mcp@2.1.1`.
 
 ### claude.ai and Claude Desktop (connector directory)
 

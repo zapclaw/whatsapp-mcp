@@ -223,6 +223,16 @@ const ROWS: readonly ErrorRow[] = [
     ],
   },
   {
+    code: "TEMPLATE_SYNCING",
+    surface: "tool_error",
+    message: "Meta is still preparing this template.",
+    retryable: true,
+    retryAt: null,
+    nextStep:
+      "Meta is still preparing this template, because it is new or was not used for a week. Nothing was sent. Send it again in a few minutes.",
+    rest: [{ status: 503, code: "TEMPLATE_SYNCING", metaCode: 134101 }],
+  },
+  {
     code: "CONTACT_OPTED_OUT",
     surface: "tool_error",
     message: "The contact stopped marketing messages from the business.",
@@ -241,6 +251,26 @@ const ROWS: readonly ErrorRow[] = [
     nextStep: "Meta is holding marketing messages to this contact; do not resend before {retryAfter}.",
     fallbackNextStep: "Meta is holding marketing messages to this contact; do not resend for 24 hours.",
     rest: [{ status: 400, code: "MARKETING_HELD_BY_META", metaCode: 131049 }],
+  },
+  {
+    code: "MARKETING_MESSAGES_UNAVAILABLE",
+    surface: "tool_error",
+    message: "Meta takes the marketing templates of this account only through its Marketing Messages API.",
+    retryable: false,
+    retryAt: null,
+    nextStep:
+      "Meta takes the marketing templates of this account only through its Marketing Messages API, which needs the business to accept its terms. If that is not done, someone with full control of the business portfolio accepts them in WhatsApp Manager, in Overview, under Alerts. Then send again.",
+    rest: [{ status: 400, code: "MARKETING_MESSAGES_UNAVAILABLE", metaCode: 131063 }],
+  },
+  {
+    code: "MARKETING_FILTERED_BY_META",
+    surface: "tool_error",
+    message: "Meta did not deliver this marketing message because of the quality of the template.",
+    retryable: false,
+    retryAt: null,
+    nextStep:
+      "Meta did not deliver this marketing message to this person because of the quality of the template. A template that more people read and tap reaches more people. Do not repeat the same template to this person right away.",
+    rest: [{ status: 400, code: "MARKETING_FILTERED_BY_META", metaCode: 131066 }],
   },
   {
     code: "HUMAN_ACTIVE",

@@ -151,6 +151,14 @@ const sentTemplateBody = () => ({
   },
 });
 
+/** The 202 of a send Meta accepted and ZapClaw could not record: a wamid and no message. */
+const acceptedUnrecordedBody = () => ({
+  delivery: "unknown",
+  code: "DELIVERY_INDETERMINATE",
+  wamid: "wamid.HBgLFIXTURE0000000009",
+  warning: "Meta accepted the message, but ZapClaw could not finish recording it.",
+});
+
 const PREFLIGHT = "/api/v1/send/preflight";
 
 describe("whatsapp_send_template: definition", () => {
@@ -379,6 +387,23 @@ describe("whatsapp_send_template: real send", () => {
     const out = validates(sendTemplateTool, await run(sendTemplateTool, templateArgs, h));
     expect(out.outcome).toBe("indeterminate");
     expect(out.id).toBe("msg_2b8e6f10-9c4d-4e2a-b7f1-3c5d7e9f1a2b");
+    expect(out.message).toMatch(/Do not send it again/);
+  });
+
+  it("reports a template Meta accepted and ZapClaw could not record as indeterminate, with no id", async () => {
+    const h = harness(() => success(acceptedUnrecordedBody(), 202));
+    const out = validates(sendTemplateTool, await run(sendTemplateTool, templateArgs, h));
+    expect(h.sends()).toHaveLength(1);
+    expect(out).toMatchObject({
+      outcome: "indeterminate",
+      id: null,
+      duplicate: false,
+      from: FROM,
+      contact: CONTACT,
+      kind: "template",
+      preview: "Template order_ready (en_US)",
+    });
+    expect(out.message).toMatch(/^Meta accepted this message/);
     expect(out.message).toMatch(/Do not send it again/);
   });
 
@@ -719,6 +744,23 @@ describe("whatsapp_send_media: calls", () => {
     const out = validates(sendMediaTool, await run(sendMediaTool, mediaArgs, h));
     expect(out.outcome).toBe("indeterminate");
     expect(out.kind).toBe("media");
+    expect(out.message).toMatch(/Do not send it again/);
+  });
+
+  it("reports a file Meta accepted and ZapClaw could not record as indeterminate, with no id", async () => {
+    const h = harness(() => success(acceptedUnrecordedBody(), 202));
+    const out = validates(sendMediaTool, await run(sendMediaTool, mediaArgs, h));
+    expect(h.sends()).toHaveLength(1);
+    expect(out).toMatchObject({
+      outcome: "indeterminate",
+      id: null,
+      duplicate: false,
+      from: FROM,
+      contact: CONTACT,
+      kind: "media",
+      preview: "Invoice for order 4410",
+    });
+    expect(out.message).toMatch(/^Meta accepted this message/);
     expect(out.message).toMatch(/Do not send it again/);
   });
 
