@@ -473,7 +473,9 @@ export interface paths {
          * Download received media
          * @description Downloads the bytes of media received on an inbound WhatsApp message. The response is the raw file streamed with the correct `Content-Type`. Use the `media_url` provided in the `message.received` webhook payload, or the `mediaUrl` of a message read by GET /api/v1/send/messages: both point at this endpoint.
          *
-         *     Retry policy: treat `404` as temporary and `410` as final; on `429` and `503` wait the seconds in `Retry-After`. When Meta sent an error code, a 410, 429, 502 or 503 carries it in `meta_code`, plus the `code` and `action` of its row under https://zapclaw.app/docs.html#meta-errors when Meta refused the call and the row has them; a 410 with `code: ACCESS_TOKEN_INVALID` is the number's access token, not media that aged out. Media stays downloadable for as long as Meta keeps it (about 30 days), including after the message itself was deleted at the end of the organization's message retention (90 days by default, configurable to 30, 7, 1 or 0).
+         *     Retry policy: treat `404` as temporary and `410` as final; on `429` and `503` wait the seconds in `Retry-After`. When Meta sent an error code, a 410, 429, 502 or 503 carries it in `meta_code`, plus the `code` and `action` of its row under https://zapclaw.app/docs.html#meta-errors when Meta refused the call and the row has them; a 410 with `code: ACCESS_TOKEN_INVALID` is the number's access token, not media that aged out.
+         *
+         *     Meta keeps a received file for 7 days. Download it when the message arrives, and store it on your side if you need it for longer: ZapClaw keeps no copy. Within those 7 days it stays downloadable, including after the message itself was deleted at the end of the organization's message retention (90 days by default, configurable to 30, 7, 1 or 0).
          *
          *     Documents download as attachments with `Content-Disposition` per RFC 6266: `filename` holds an ASCII fallback and `filename*` the exact name, UTF-8 encoded. Other media types are served `inline`. The name comes from the stored message, so a document whose message is gone, or whose content is not kept (retention 0 or 1), is served `inline` with no name.
          */
@@ -2462,7 +2464,7 @@ export interface components {
              */
             metaErrorCode?: number | null;
             /**
-             * @description The ZapClaw code of `metaErrorCode` when that code has an action under Error.code (the twenty-two common Meta refusals and ACCESS_TOKEN_INVALID), the same `code` a refused send answers with, except NUMBER_QUALITY_LIMITED (131048), which a send answers 429 without a code. Null otherwise. Worked out each time the message is read, so older messages carry it too.
+             * @description The ZapClaw code of `metaErrorCode` when that code has an action under Error.code (the twenty-four common Meta refusals and ACCESS_TOKEN_INVALID), the same `code` a refused send answers with, except NUMBER_QUALITY_LIMITED (131048), which a send answers 429 without a code. Null otherwise. Worked out each time the message is read, so older messages carry it too.
              * @example MESSAGE_UNDELIVERABLE
              */
             errorCode?: string | null;
@@ -2482,7 +2484,7 @@ export interface components {
             mediaId?: string | null;
             /**
              * Format: uri
-             * @description The address that downloads that file, GET /api/v1/media/{mediaId}, requested with the same API key for as long as Meta keeps the file (about 30 days). It is what the webhook carries as `media_url`. Null whenever `mediaId` is null, and answered where `mediaId` is.
+             * @description The address that downloads that file, GET /api/v1/media/{mediaId}, requested with the same API key within 7 days of its arrival, which is how long Meta keeps the file. It is what the webhook carries as `media_url`. Null whenever `mediaId` is null, and answered where `mediaId` is.
              * @example https://api.zapclaw.app/api/v1/media/1029384756102938
              */
             mediaUrl?: string | null;
@@ -2491,7 +2493,7 @@ export interface components {
             message?: components["schemas"]["Message"];
             agent?: components["schemas"]["AgentSendSummary"];
         };
-        /** @description The answer to a send Meta neither accepted nor refused. Not a success and not a failure: the message may have been delivered and may not have been. */
+        /** @description The answer to a send Meta neither accepted nor refused. Not a success and not a failure: the message may have been delivered and may not have been. A send Meta accepted that ZapClaw then failed to record has this shape too, with `wamid` and no `message` or `meta_code`: do not send it again. */
         IndeterminateResponse: {
             message?: components["schemas"]["Message"];
             /** @enum {string} */
@@ -2500,7 +2502,9 @@ export interface components {
             code?: "DELIVERY_INDETERMINATE";
             /** @example 131000 */
             meta_code?: number;
-            /** @description Meta's own words, plus what repeating the send would risk. */
+            /** @description Only when Meta accepted the message and ZapClaw failed to record it. */
+            wamid?: string;
+            /** @description What happened, and what repeating the send would risk. */
             warning?: string;
             agent?: components["schemas"]["AgentSendSummary"];
         };
@@ -3112,7 +3116,7 @@ export interface components {
             /** @description Human-readable error message. When `action` is present, its text is appended here too, except on the media upload and download. */
             error?: string;
             /**
-             * @description A stable string to branch on, present when the failure has one (on the template writes, null when it has none). Upper case, except a few lower case codes kept as they are, among them `message_quota_exceeded` and `credit_balance_depleted` (the two 402 codes of a send), `client_message_limit_reached` (a 403 of a send), `client_payment_required` and `client_seat_required` (the two 402 codes of a client an Agency could not pay for), `webhook_on_hold` and `content_not_stored`. Codes derived from Meta refusals, answered 400 with an `action` appended to `error`, except on the media upload and download, which keep their own statuses and text: INVALID_PARAMETER (100), MISSING_PARAMETER (131008), INVALID_PARAMETER_VALUE (131009), MESSAGE_UNDELIVERABLE (131026), MARKETING_HELD_BY_META (131049), CONTACT_OPTED_OUT (131050), CONVERSATION_NOT_OWNED (131070), UNSUPPORTED_MESSAGE_TYPE (131051), MEDIA_DOWNLOAD_FAILED (131052), MEDIA_UPLOAD_FAILED (131053), TEMPLATE_PARAMETER_COUNT_MISMATCH (132000), TEMPLATE_PARAMETER_FORMAT_MISMATCH (132012), ACCOUNT_LOCKED (131031), BUSINESS_PAYMENT_ISSUE (131042), POLICY_BLOCKED (368), COUNTRY_RESTRICTED (130497), TEMPLATE_CLASSIFICATION_LIMITED (131064), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_PAUSED (132015), TEMPLATE_DISABLED (132016) and TEMPLATE_POLICY_VIOLATION (132007), and SEND_PERMISSION_DENIED for code 10 with subcode 2593184 only (code 10 alone keeps the plain answer). A Meta 5xx, or an error Meta flags as transient, answers 503 without code or action. NUMBER_QUALITY_LIMITED (131048) has an action too but never comes in an error body: 131048 is one of the throttling codes, so a send Meta refuses with it answers 429 without code or action, and the code and action reach a stored message (`errorCode`, `errorAction`) and a failed message.status webhook (`error_code`, `error_action`). ACCESS_TOKEN_INVALID (190) answers 401 (410 on the media download) with an `action`: Meta no longer accepts the number's access token, so reconnect the number in the dashboard. The full table is at https://zapclaw.app/docs.html#meta-errors.
+             * @description A stable string to branch on, present when the failure has one (on the template writes, null when it has none). Upper case, except a few lower case codes kept as they are, among them `message_quota_exceeded` and `credit_balance_depleted` (the two 402 codes of a send), `client_message_limit_reached` (a 403 of a send), `client_payment_required` and `client_seat_required` (the two 402 codes of a client an Agency could not pay for), `webhook_on_hold` and `content_not_stored`. Codes derived from Meta refusals, answered 400 with an `action` appended to `error`, except on the media upload and download, which keep their own statuses and text: INVALID_PARAMETER (100), MISSING_PARAMETER (131008), INVALID_PARAMETER_VALUE (131009), MESSAGE_UNDELIVERABLE (131026), MARKETING_HELD_BY_META (131049), CONTACT_OPTED_OUT (131050), CONVERSATION_NOT_OWNED (131070), UNSUPPORTED_MESSAGE_TYPE (131051), MEDIA_DOWNLOAD_FAILED (131052), MEDIA_UPLOAD_FAILED (131053), TEMPLATE_PARAMETER_COUNT_MISMATCH (132000), TEMPLATE_PARAMETER_FORMAT_MISMATCH (132012), ACCOUNT_LOCKED (131031), BUSINESS_PAYMENT_ISSUE (131042), POLICY_BLOCKED (368), COUNTRY_RESTRICTED (130497), TEMPLATE_CLASSIFICATION_LIMITED (131064), DISPLAY_NAME_NOT_APPROVED (131037), TEMPLATE_PAUSED (132015), TEMPLATE_DISABLED (132016), TEMPLATE_POLICY_VIOLATION (132007), MARKETING_MESSAGES_UNAVAILABLE (131063) and MARKETING_FILTERED_BY_META (131066), and SEND_PERMISSION_DENIED for code 10 with subcode 2593184 only (code 10 alone keeps the plain answer). A Meta 5xx, or an error Meta flags as transient, answers 503 without code or action. NUMBER_QUALITY_LIMITED (131048) has an action too but never comes in an error body: 131048 is one of the throttling codes, so a send Meta refuses with it answers 429 without code or action, and the code and action reach a stored message (`errorCode`, `errorAction`) and a failed message.status webhook (`error_code`, `error_action`). TEMPLATE_SYNCING (134101) answers 503 with an `action` on a template send: nothing was sent, so send it again in a few minutes. ACCESS_TOKEN_INVALID (190) answers 401 (410 on the media download) with an `action`: Meta no longer accepts the number's access token, so reconnect the number in the dashboard. The full table is at https://zapclaw.app/docs.html#meta-errors.
              * @example MESSAGE_UNDELIVERABLE
              */
             code?: string | null;
@@ -4382,6 +4386,10 @@ export interface components {
          *     delivery status will ever resolve it, and the message is stored with
          *     status `indeterminate`. Repeating the send can deliver it twice: repeat
          *     it only with the same `Idempotency-Key`.
+         *
+         *     A send Meta accepted that ZapClaw then failed to record answers this
+         *     status and code too, with `wamid` and `warning` and no `message`: do
+         *     not send it again.
          */
         DeliveryIndeterminate: {
             headers: {
@@ -4437,9 +4445,12 @@ export interface components {
          * @description Meta refused this message id, so the read receipt or typing indicator
          *     could not be attached to it.
          *
-         *     The response says only that Meta will not resolve the id. That can be an
-         *     inbound wamid Meta has not made queryable yet, or an id that does not
-         *     belong to this number, and the two cannot be told apart from here.
+         *     The response says only that Meta will not resolve the id. The usual case
+         *     is a message that reached you with type `unsupported`: Meta delivers it
+         *     and then does not recognise its id, so skip both calls for that type. It
+         *     can also be an inbound wamid Meta has not made queryable yet, or an id
+         *     that does not belong to this number, and they cannot be told apart from
+         *     here.
          *
          *     The body carries `code: "MESSAGE_ID_NOT_VISIBLE"`, which is the field to
          *     branch on rather than the message text. Nothing was sent, and the
@@ -4621,6 +4632,10 @@ export interface components {
          *     `code: "IDEMPOTENCY_UNAVAILABLE"`: ZapClaw could not check the key, so it
          *     refused to send rather than risk a duplicate. Retry with the same key.
          *
+         *     A template send has one more, `code: "TEMPLATE_SYNCING"`
+         *     (`meta_code: 134101`): Meta is still preparing the template, nothing was
+         *     sent, and it works in a few minutes.
+         *
          *     For an AI agent key two more codes: GUARD_UNAVAILABLE (the counter
          *     store could not be read, so the send was refused rather than risk a
          *     cap; retry with the same arguments) and AGENT_SENDS_PAUSED with
@@ -4638,9 +4653,10 @@ export interface components {
          * @description Accepted, nothing confirmed delivered. Two bodies share this status,
          *     told apart by their fields:
          *
-         *     - Meta neither accepted nor refused the send (`code:
-         *       DELIVERY_INDETERMINATE`, IndeterminateResponse), as before. For an AI
-         *       agent key the body also carries `agent`.
+         *     - Meta neither accepted nor refused the send, or accepted one ZapClaw
+         *       failed to record (`code: DELIVERY_INDETERMINATE`,
+         *       IndeterminateResponse). For an AI agent key the body also carries
+         *       `agent`.
          *     - AI agent keys only: the send is held for a person's approval
          *       (`outcome: held`, HeldForApproval, the body of the send-guard
          *       contract with no other field). Nothing was sent.
@@ -5870,7 +5886,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Meta refused the media: it aged out (~30 days), was deleted, or does not belong to your account. Permanent, so do not retry. With `code: ACCESS_TOKEN_INVALID` it is the number's access token instead: reconnect the number in the dashboard. */
+            /** @description Meta refused the media: it aged out (7 days after it arrived), was deleted, or does not belong to your account. Permanent, so do not retry. With `code: ACCESS_TOKEN_INVALID` it is the number's access token instead: reconnect the number in the dashboard. */
             410: {
                 headers: {
                     [name: string]: unknown;
