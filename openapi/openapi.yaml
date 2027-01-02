@@ -5651,7 +5651,8 @@ components:
             compatible routes. It is kept per kind of message, and per country
             for COUNTRY_RESTRICTED. It closes only on evidence: a message of
             the same kind, created after the last refusal, that Meta reports
-            delivered or read (to that country for COUNTRY_RESTRICTED), or, for
+            delivered or read (to that country for COUNTRY_RESTRICTED; of
+            either kind for ACCOUNT_LOCKED and SEND_PERMISSION_DENIED), or, for
             ACCOUNT_LOCKED, POLICY_BLOCKED and DISPLAY_NAME_NOT_APPROVED only,
             a health read in which the part that showed the cause no longer
             reports it, whatever the overall status. BUSINESS_PAYMENT_ISSUE also
